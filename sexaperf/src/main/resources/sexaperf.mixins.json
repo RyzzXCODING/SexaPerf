@@ -3,7 +3,6 @@
   "package": "sexaperf.mixin",
   "mixins": [
     "MixinParticleManager",
-    "MixinBlockEntityRenderer",
     "MixinChunkRenderer",
     "MixinEntityRenderer",
     "MixinWorldRenderer"
@@ -13,7 +12,6 @@
   },
   "clients": [
     "MixinParticleManager",
-    "MixinBlockEntityRenderer",
     "MixinChunkRenderer",
     "MixinEntityRenderer",
     "MixinWorldRenderer"
