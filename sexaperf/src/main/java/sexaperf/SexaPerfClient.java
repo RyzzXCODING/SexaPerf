@@ -4,7 +4,6 @@ import net.fabricmc.api.ClientModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import sexaperf.config.ConfigManager;
-import sexaperf.config.modmenu.SexaPerfModMenu;
 import sexaperf.IrisCompat;
 
 /**
@@ -22,7 +21,7 @@ import sexaperf.IrisCompat;
 public class SexaPerfClient implements ClientModInitializer {
     public static final String MOD_ID = "sexaperf";
     public static final String MOD_NAME = "SexaPerf";
-    public static final String VERSION = "1.1.0";
+    public static final String VERSION = "1.2.0";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     @Override
@@ -39,20 +38,10 @@ public class SexaPerfClient implements ClientModInitializer {
         // Detect Iris at runtime
         IrisCompat.detect();
 
-        // Register Mod Menu integration ONLY if Mod Menu is installed.
-        // This is optional -- SexaPerf does not depend on Mod Menu and will not
-        // crash if it is absent.
-        if (SexaPerfModMenu.isModMenuLoaded()) {
-            try {
-                com.terraformersmc.modmenu.api.ModMenuApiRegistry.register(SexaPerfClient.MOD_ID, new SexaPerfModMenu());
-                LOGGER.info("SexaPerf Mod Menu integration registered");
-            } catch (Throwable t) {
-                LOGGER.warn("Failed to register SexaPerf Mod Menu integration", t);
-            }
-        } else {
-            LOGGER.info("Mod Menu not installed -- SexaPerf runs without Mod Menu integration");
-        }
-
+        // Mod Menu integration is registered via the "modmenu" entrypoint in
+        // fabric.mod.json. SexaPerf does not depend on Mod Menu and will not
+        // crash if it is absent — Fabric Loader simply won't invoke the
+        // modmenu entrypoint if the modmenu mod is not installed.
         LOGGER.info("{} v{} initialized on Fabric Loader (client environment)", MOD_NAME, VERSION);
 
         // Reserved hook: future frame-pacing / chunk-update throttling helpers can be
