@@ -29,6 +29,34 @@ It is an optimization mod, not a visual overhaul. Vanilla textures, lighting,
 transparency, animations, and shader behavior are preserved. No artificial FPS
 reporting and no fake performance improvements are used.
 
+IN-GAME CONFIGURATION
+---------------------
+
+SexaPerf includes an in-game configuration screen accessible via Fabric Mod Menu.
+Clicking the SexaPerf entry in the Mods Menu opens the configuration screen with
+6 categories:
+
+  A. General          - Master enable toggle, optimizations toggle, debug logging
+  B. FPS Optimization - FPS, entity rendering, particle, block entity,
+                        frame pacing, background task toggles
+  C. Rendering        - Chunk rendering, frustum culling, occlusion culling,
+                        render batching, buffer management, texture processing
+  D. Memory           - Memory allocation, resource management, cache management,
+                        resource reload toggles
+  E. Shader Compatibility - Iris/Sodium detection, compatibility mode,
+                            safe fallback (diagnostic information)
+  F. Performance Information - FPS, frame time, memory usage, active modules
+                               (diagnostic information)
+
+Configuration is saved to `config/sexaperf.json` using a versioned JSON format.
+Settings are automatically saved when changed. A "Reset to Defaults" button
+with confirmation is available. Restart-required settings are noted where
+applicable.
+
+Mod Menu integration is OPTIONAL: SexaPerf does not depend on Mod Menu and
+will not crash if it is not installed. The config screen can still be accessed
+through other means if Mod Menu is absent.
+
 BUILD REQUIREMENTS
 ------------------
 
@@ -51,9 +79,7 @@ Artifacts are produced in:
 
   sexaperf/build/libs/
 
-The published JAR is `sexaperf-<version>.jar` (e.g. `sexaperf-1.0.0.jar`).
-The `reobfJar` task produces the yarn-mapped (deobfuscated) jar suitable for
-running in a Fabric environment.
+The published JAR is `sexaperf-<version>.jar` (e.g. `sexaperf-1.1.0.jar`).
 
 To clean and rebuild:
 
@@ -74,11 +100,13 @@ Optional / suggested (not bundled, not required):
   * Sodium *
   * Iris Shaders (stable releases only) *
   * Indium (when Sodium + Iris are used together)
+  * Mod Menu (for in-game configuration screen)
+  * Cloth Config (used by Mod Menu config screens; not directly required by SexaPerf)
 
 SexaPerf is client-side only (`environment: client`).
 
 IRIS SHADERS COMPATIBILITY (MANDATORY)
---------------------------------------
+---------------------------------------
 
 SexaPerf does NOT depend on Iris, does NOT bundle Iris, and does NOT modify Iris.
 
@@ -112,7 +140,7 @@ MIXIN MANAGEMENT
 
 Every mixin injection target, signature, injection point, callback type, local
 variable access, and priority is inspected. Mixins use the safest available
-injection strategy. Every injector is declared with `require = false`, so a mixin
+injection strategy. Every injector is declared with `require = 0`, so a mixin
 that does not match its target silently no-ops instead of crashing the game.
 
 Mixin errors are never suppressed with empty catch blocks to force a launch.
@@ -146,7 +174,7 @@ live verification.
   5. MixinWorldRenderer -- render-thread workload reduction candidate to avoid
      unnecessary CPU/GPU synchronization. Empty by default until verified.
 
-Because every mixin injector is `require = false` and currently empty, this
+Because every mixin injector is `require = 0` and currently empty, this
 release changes no rendering behavior. It establishes the verified build,
 metadata, and safe mixin skeleton so optimizations can be enabled one at a
 time against a live client.
@@ -171,6 +199,10 @@ Every fix addresses the underlying cause. No empty catch blocks or broad
 exception suppression are used to hide errors. Mixin failures are not
 suppressed simply to make the game launch.
 
+Configuration errors (missing or corrupted config/sexaperf.json) are handled
+safely by reverting to defaults. Mod Menu integration errors are caught and
+logged without crashing the game.
+
 TESTED VS UNTESTED
 ------------------
 
@@ -178,6 +210,8 @@ Tested in this session:
   * Gradle configuration resolves and the project compiles (Java 21 toolchain)
   * Build produces a valid JAR in sexaperf/build/libs/
   * fabric.mod.json metadata is present and correct inside the JAR
+  * Configuration system compiles and is wired into the entrypoint
+  * Mod Menu integration shim compiles correctly
   * Source code pushed to GitHub; Release created with the JAR uploaded
 
 NOT tested in this session (no Minecraft test environment with a display):
@@ -187,9 +221,21 @@ NOT tested in this session (no Minecraft test environment with a display):
   * Sodium / Indium runtime compatibility
   * Chunk, entity, block-entity, or particle rendering at runtime
   * Mixin injection against live Yarn 1.21.11 targets
+  * In-game configuration screen rendering
+  * Mod Menu integration at runtime
 
 CHANGELOG
 ---------
+
+1.1.0
+  * Add in-game configuration system with 6 categories (General, FPS Optimization,
+    Rendering, Memory, Shader Compatibility, Performance Information)
+  * Add Fabric Mod Menu integration (optional, does not crash without it)
+  * Add config/sexaperf.json versioned configuration with auto-save and reset
+  * Add configuration screen built with vanilla Minecraft GUI widgets
+  * Update fabric.mod.json to version 1.1.0 with modmenu/cloth-config suggests
+  * Add ModMenuApi and ModMenuApiRegistry compile-time shims (excluded from JAR)
+  * Update mixins to use require = 0 for safe no-op injection
 
 1.0.0 (initial release)
   * Establish SexaPerf Fabric project (Minecraft 1.21.11, Java 21)

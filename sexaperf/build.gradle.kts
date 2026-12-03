@@ -13,7 +13,6 @@ java {
 repositories {
     mavenCentral()
     maven { url = uri("https://maven.fabricmc.net") }
-    maven { url = uri("https://modmaven.modrinth.com/") }
 }
 
 dependencies {
@@ -22,15 +21,15 @@ dependencies {
     modImplementation("net.fabricmc:fabric-loader:0.16.14")
 }
 
-// Only SexaPerf classes + resources are bundled. No Iris, no Sodium, no other mods.
-// The compile-time shim in net/fabricmc/api is excluded below so it does not
-// conflict with the real fabric-api classes at runtime.
+// Only SexaPerf classes + resources are bundled. No Iris, no Sodium, no Mod Menu,
+// no Cloth Config, no other mods. Compile-time shims are excluded from the JAR.
 tasks.named<Jar>("jar") {
     manifest {
         attributes("Implementation-Title" to "SexaPerf",
             "Implementation-Version" to project.property("mod_version").toString())
     }
-    // The default jar already bundles sourceSets.main.output. Exclude the compile-time
-    // fabric-api shim so it does not conflict with real fabric-api classes at runtime.
+    // Exclude compile-time shims from the shipped JAR.
     exclude("net/fabricmc/api/**")
+    exclude("com/terraformersmc/modmenu/**")
+    exclude("sexaperf/config/shim/**")
 }

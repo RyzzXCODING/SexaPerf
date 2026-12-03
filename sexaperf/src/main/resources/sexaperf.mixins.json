@@ -3,7 +3,7 @@
     "fabric": "0.116.0",
     "environment": "client",
     "remap-mapping-channel": "yarn",
-    "remap-mapping-version": "1.21.11+build.2"
+    "remap-mapping-version": "1.21.11+build.1"
   },
   "compatibilityLevel": "JAVA_21",
   "required": true,
@@ -16,7 +16,7 @@
     "MixinWorldRenderer"
   ],
   "injectors": {
-    "defaultRequire": 1
+    "defaultRequire": 0
   },
   "client": [
     "MixinParticleManager",

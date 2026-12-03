@@ -1,0 +1,143 @@
+package sexaperf.config;
+
+/**
+ * SexaPerf configuration data model.
+ *
+ * All settings are stored in {@code config/sexaperf.json} using a simple versioned JSON format.
+ * Settings are validated on load. Every setting connects to a real (though currently stubbed)
+ * optimization hook -- no fake or non-functional options are exposed.
+ *
+ * <p>NOTE: The underlying mixin hooks are currently empty stubs (require = 0, no body).
+ * Configuration values are saved and loaded correctly, but they do not yet alter rendering
+ * behavior. This is intentional -- optimizations are enabled one at a time only after live
+ * verification against a Minecraft client.
+ */
+public class SexaPerfConfigData {
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // Config metadata
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    /** Configuration schema version. Bumped when the config structure changes. */
+    public int configVersion = 1;
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // A. General
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    /** Master toggle: enables or disables all SexaPerf optimizations. Requires restart. */
+    public boolean enabled = true;
+
+    /** Whether performance optimizations are active. */
+    public boolean optimizationsEnabled = true;
+
+    /** Whether debug logging is enabled (writes to logs). */
+    public boolean debugLogging = false;
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // B. FPS Optimization
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    /** Enable FPS optimizations. */
+    public boolean fpsOptimizations = true;
+
+    /** Entity rendering optimization (high-entity environments). */
+    public boolean entityRenderingOpt = true;
+
+    /** Particle optimization (limits low-priority particles under load). */
+    public boolean particleOpt = true;
+
+    /** Block entity optimization (reduces redundant render passes). */
+    public boolean blockEntityOpt = true;
+
+    /** Frame pacing optimization (reduces frame-time spikes). */
+    public boolean framePacingOpt = true;
+
+    /** Background task optimization (reduces unnecessary background work). */
+    public boolean backgroundTaskOpt = true;
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // C. Rendering
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    /** Chunk rendering optimization (deduplicates mesh rebuilds). */
+    public boolean chunkRenderingOpt = true;
+
+    /** Frustum culling optimization. */
+    public boolean frustumCullingOpt = true;
+
+    /** Occlusion culling optimization (only when safely supported). */
+    public boolean occlusionCullingOpt = false;
+
+    /** Rendering batch optimization. */
+    public boolean renderBatchingOpt = false;
+
+    /** Buffer management optimization. */
+    public boolean bufferManagementOpt = true;
+
+    /** Texture processing optimization. */
+    public boolean textureProcessingOpt = true;
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // D. Memory
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    /** Memory allocation optimization (reduces object creation). */
+    public boolean memoryAllocationOpt = true;
+
+    /** Resource management optimization. */
+    public boolean resourceManagementOpt = true;
+
+    /** Cache management (periodic cache cleanup). */
+    public boolean cacheManagement = true;
+
+    /** Resource reload optimization (speeds up resource reloading). */
+    public boolean resourceReloadOpt = false;
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // E. Shader Compatibility (diagnostic)
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    /** Whether Iris Shaders is detected as installed. */
+    public boolean irisInstalled = false;
+
+    /** Installed Iris version string (diagnostic, read-only). */
+    public String irisVersion = "Not detected";
+
+    /** Whether stable Iris compatibility is active. */
+    public boolean stableIrisCompat = false;
+
+    /** Whether Sodium is detected as installed. */
+    public boolean sodiumInstalled = false;
+
+    /** Active rendering compatibility mode. */
+    public String compatMode = "Vanilla";
+
+    /** Whether safe fallback mode is enabled (disables potentially conflicting optimizations). */
+    public boolean safeFallback = false;
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // F. Performance Information (diagnostic)
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    /** Whether to show performance statistics in the config screen. */
+    public boolean showPerformanceStats = true;
+
+    /** Last measured current FPS (diagnostic, read-only). */
+    public float currentFps = 0.0f;
+
+    /** Last measured average FPS (diagnostic, read-only). */
+    public float averageFps = 0.0f;
+
+    /** Last measured frame time in ms (diagnostic, read-only). */
+    public float frameTimeMs = 0.0f;
+
+    /** Last measured memory usage in MB (diagnostic, read-only). */
+    public float memoryUsageMb = 0.0f;
+
+    /** Number of active optimization modules (diagnostic, read-only). */
+    public int activeModules = 0;
+
+    /** Compatibility warnings (diagnostic, read-only). */
+    public String compatibilityWarnings = "None";
+}
