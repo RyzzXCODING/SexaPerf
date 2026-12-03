@@ -36,8 +36,8 @@
         "modmenu": "*",
         "cloth-config": "*"
     },
-    "conflicts": [],
-    "breaks": [],
+    "conflicts": {},
+    "breaks": {},
     "custom": {
         "modmenu": {
             "links": {
