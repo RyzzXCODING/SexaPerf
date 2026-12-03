@@ -1,0 +1,29 @@
+{
+  "target": {
+    "fabric": "0.116.0",
+    "environment": "client",
+    "remap-mapping-channel": "yarn",
+    "remap-mapping-version": "1.21.11+build.2"
+  },
+  "compatibilityLevel": "JAVA_21",
+  "required": true,
+  "package": "sexaperf.mixin",
+  "mixins": [
+    "MixinParticleManager",
+    "MixinBlockEntityRenderer",
+    "MixinChunkRenderer",
+    "MixinEntityRenderer",
+    "MixinWorldRenderer"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "MixinParticleManager",
+    "MixinBlockEntityRenderer",
+    "MixinChunkRenderer",
+    "MixinEntityRenderer",
+    "MixinWorldRenderer"
+  ],
+  "server": []
+}

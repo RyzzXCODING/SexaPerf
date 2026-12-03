@@ -1,0 +1,46 @@
+{
+    "schemaVersion": 1,
+    "id": "sexaperf",
+    "version": "1.0.0",
+    "name": "SexaPerf",
+    "description": "A Minecraft performance optimization mod focused on improving FPS, rendering efficiency, memory usage, and overall client-side performance.",
+    "authors": [
+        "Alpoyy"
+    ],
+    "contact": {
+        "homepage": "https://github.com/RyzzXCODING/SexaPerf",
+        "sources": "https://github.com/RyzzXCODING/SexaPerf",
+        "issues": "https://github.com/RyzzXCODING/SexaPerf/issues"
+    },
+    "license": "MIT",
+    "icon": "assets/sexaperf/icon.png",
+    "environment": "client",
+    "entrypoints": {
+        "client": [
+            "sexaperf.SexaPerfClient"
+        ]
+    },
+    "mixins": [
+        "sexaperf.mixins.json"
+    ],
+    "depends": {
+        "fabricloader": ">=0.16.14",
+        "minecraft": "~1.21.11",
+        "java": ">=21",
+        "fabric-api": "*"
+    },
+    "suggests": {
+        "iris": "*",
+        "sodium": "*",
+        "indium": "*"
+    },
+    "conflicts": [],
+    "breaks": [],
+    "custom": {
+        "modmenu": {
+            "links": {
+                "github": "https://github.com/RyzzXCODING/SexaPerf"
+            }
+        }
+    }
+}
