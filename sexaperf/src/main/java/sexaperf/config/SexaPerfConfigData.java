@@ -56,9 +56,15 @@ public class SexaPerfConfigData {
     /** Background task optimization (reduces unnecessary background work). */
     public boolean backgroundTaskOpt = true;
 
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    /** CPU workload optimization (reduces CPU overhead in hot paths). */
+    public boolean cpuWorkloadOpt = true;
+
+    /** Unnecessary object allocation reduction (reduces GC pressure). */
+    public boolean unnecessaryAllocationOpt = true;
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // C. Rendering
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
     /** Chunk rendering optimization (deduplicates mesh rebuilds). */
     public boolean chunkRenderingOpt = true;
@@ -69,6 +75,12 @@ public class SexaPerfConfigData {
     /** Occlusion culling optimization (only when safely supported). */
     public boolean occlusionCullingOpt = false;
 
+    /** Entity rendering optimization (reduces per-entity overhead). */
+    public boolean entityRenderingOptimization = true;
+
+    /** Block entity rendering optimization (avoids redundant passes). */
+    public boolean blockEntityRenderingOptimization = true;
+
     /** Rendering batch optimization. */
     public boolean renderBatchingOpt = false;
 
@@ -78,9 +90,15 @@ public class SexaPerfConfigData {
     /** Texture processing optimization. */
     public boolean textureProcessingOpt = true;
 
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    /** GPU workload optimization. */
+    public boolean gpuWorkloadOpt = true;
+
+    /** Render thread optimization. */
+    public boolean renderThreadOpt = true;
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // D. Memory
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
     /** Memory allocation optimization (reduces object creation). */
     public boolean memoryAllocationOpt = true;
@@ -94,9 +112,12 @@ public class SexaPerfConfigData {
     /** Resource reload optimization (speeds up resource reloading). */
     public boolean resourceReloadOpt = false;
 
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    /** Unnecessary allocation reduction (reduces GC pressure). */
+    public boolean unnecessaryAllocationReduction = true;
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // E. Shader Compatibility (diagnostic)
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
     /** Whether Iris Shaders is detected as installed. */
     public boolean irisInstalled = false;
@@ -116,9 +137,12 @@ public class SexaPerfConfigData {
     /** Whether safe fallback mode is enabled (disables potentially conflicting optimizations). */
     public boolean safeFallback = false;
 
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    /** Compatibility warnings (diagnostic, read-only). */
+    public String compatibilityWarnings = "None";
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // F. Performance Information (diagnostic)
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
     /** Whether to show performance statistics in the config screen. */
     public boolean showPerformanceStats = true;
@@ -138,6 +162,9 @@ public class SexaPerfConfigData {
     /** Number of active optimization modules (diagnostic, read-only). */
     public int activeModules = 0;
 
-    /** Compatibility warnings (diagnostic, read-only). */
-    public String compatibilityWarnings = "None";
+    /** Detected rendering mods (diagnostic, read-only). */
+    public String detectedRenderingMods = "None";
+
+    /** Compatibility status (diagnostic, read-only). */
+    public String compatibilityStatus = "Unknown";
 }

@@ -108,10 +108,16 @@ public class SexaPerfConfigScreen extends Screen {
         y = addToggleRow(y, "Background Task Optimization",
                 "Reduces unnecessary background tasks.",
                 () -> config.backgroundTaskOpt, v -> config.backgroundTaskOpt = v);
+        y = addToggleRow(y, "CPU Workload Optimization",
+                "Reduces CPU overhead in hot paths.",
+                () -> config.cpuWorkloadOpt, v -> config.cpuWorkloadOpt = v);
+        y = addToggleRow(y, "Unnecessary Allocation Reduction",
+                "Reduces garbage collector pressure.",
+                () -> config.unnecessaryAllocationOpt, v -> config.unnecessaryAllocationOpt = v);
         y += SECTION_GAP;
 
-        // Section 3: Rendering
-        y = addSectionHeader(y, "Rendering");
+        // Section 3: Rendering Optimization
+        y = addSectionHeader(y, "Rendering Optimization");
         y = addToggleRow(y, "Chunk Rendering Optimization",
                 "Skips redundant chunk mesh rebuilds.",
                 () -> config.chunkRenderingOpt, v -> config.chunkRenderingOpt = v);
@@ -121,19 +127,31 @@ public class SexaPerfConfigScreen extends Screen {
         y = addToggleRow(y, "Occlusion Culling",
                 "Occlusion culling (only when safely supported).",
                 () -> config.occlusionCullingOpt, v -> config.occlusionCullingOpt = v);
-        y = addToggleRow(y, "Rendering Optimization",
+        y = addToggleRow(y, "Entity Rendering Optimization",
+                "Reduces per-entity rendering overhead.",
+                () -> config.entityRenderingOptimization, v -> config.entityRenderingOptimization = v);
+        y = addToggleRow(y, "Block Entity Rendering Optimization",
+                "Avoids redundant block-entity render passes.",
+                () -> config.blockEntityRenderingOptimization, v -> config.blockEntityRenderingOptimization = v);
+        y = addToggleRow(y, "Rendering Batch Optimization",
                 "Batches render operations where safe.",
                 () -> config.renderBatchingOpt, v -> config.renderBatchingOpt = v);
         y = addToggleRow(y, "Buffer Management",
                 "Optimizes GPU buffer allocation and reuse.",
                 () -> config.bufferManagementOpt, v -> config.bufferManagementOpt = v);
-        y = addToggleRow(y, "Texture Processing",
+        y = addToggleRow(y, "Texture Processing Optimization",
                 "Optimizes texture atlas and model processing.",
                 () -> config.textureProcessingOpt, v -> config.textureProcessingOpt = v);
+        y = addToggleRow(y, "GPU Workload Optimization",
+                "Optimizes GPU workload distribution.",
+                () -> config.gpuWorkloadOpt, v -> config.gpuWorkloadOpt = v);
+        y = addToggleRow(y, "Render Thread Optimization",
+                "Reduces render thread workload.",
+                () -> config.renderThreadOpt, v -> config.renderThreadOpt = v);
         y += SECTION_GAP;
 
-        // Section 4: Memory
-        y = addSectionHeader(y, "Memory");
+        // Section 4: Memory Optimization
+        y = addSectionHeader(y, "Memory Optimization");
         y = addToggleRow(y, "Memory Allocation Optimization",
                 "Reduces unnecessary object creation.",
                 () -> config.memoryAllocationOpt, v -> config.memoryAllocationOpt = v);
@@ -146,6 +164,9 @@ public class SexaPerfConfigScreen extends Screen {
         y = addToggleRow(y, "Resource Reload Optimization",
                 "Speeds up resource reloading.",
                 () -> config.resourceReloadOpt, v -> config.resourceReloadOpt = v);
+        y = addToggleRow(y, "Unnecessary Allocation Reduction",
+                "Reduces garbage collector pressure.",
+                () -> config.unnecessaryAllocationReduction, v -> config.unnecessaryAllocationReduction = v);
         y += SECTION_GAP;
 
         // Section 5: Shader Compatibility
@@ -163,6 +184,8 @@ public class SexaPerfConfigScreen extends Screen {
                 config.sodiumInstalled ? TEXT_PRIMARY : TEXT_SECONDARY);
         y = addStatusRow(y, "Rendering Compatibility",
                 config.compatMode, TEXT_SECONDARY);
+        y = addStatusRow(y, "Compatibility Warnings",
+                config.compatibilityWarnings, TEXT_SECONDARY);
         y += SECTION_GAP;
 
         // Section 6: Performance Monitor
@@ -175,6 +198,10 @@ public class SexaPerfConfigScreen extends Screen {
                 String.format("%.1f MB", config.memoryUsageMb), TEXT_SECONDARY);
         y = addStatusRow(y, "Active Optimizations",
                 String.valueOf(config.activeModules), TEXT_SECONDARY);
+        y = addStatusRow(y, "Detected Rendering Mods",
+                config.detectedRenderingMods, TEXT_SECONDARY);
+        y = addStatusRow(y, "Compatibility Status",
+                config.compatibilityStatus, TEXT_SECONDARY);
 
         contentHeight = y - scrollableTop;
         int visibleHeight = scrollableBottom - scrollableTop;
@@ -188,7 +215,7 @@ public class SexaPerfConfigScreen extends Screen {
                         Text.literal("Reset all SexaPerf settings to defaults?"),
                         () -> {
                             ConfigManager.resetToDefaults();
-                            client.setScreen(SexaPerfConfigScreen.this);
+                            client.setScreen(new SexaPerfConfigScreen(client.currentScreen));
                         })))
         .dimensions(width / 2 - 100, footerY, 100, TOGGLE_HEIGHT)
         .build();
@@ -217,6 +244,7 @@ public class SexaPerfConfigScreen extends Screen {
      * Adds a toggle setting row. Returns the next Y position.
      * The toggle button is created but NOT added as a screen child -
      * it is rendered manually in render() at the correct scrolled position.
+     * Click handling is done manually in mouseClicked().
      */
     private int addToggleRow(int y, String label, String description,
                              BooleanSupplier getter, Consumer<Boolean> setter) {
@@ -226,19 +254,13 @@ public class SexaPerfConfigScreen extends Screen {
         ButtonWidget btn = ButtonWidget.builder(
                 Text.literal(getter.getAsBoolean() ? "[ON]" : "[OFF]"),
                 btn2 -> {
-                    boolean newVal = !getter.getAsBoolean();
-                    setter.accept(newVal);
-                    ConfigManager.markChanged();
-                    // Rebuild screen to reflect updated states
-                    client.setScreen(new SexaPerfConfigScreen(client.currentScreen));
+                    // This callback won't be used since we don't add as child
+                    // Click handling is done in mouseClicked()
                 })
         .dimensions(toggleX, toggleY, TOGGLE_WIDTH, TOGGLE_HEIGHT)
         .build();
-        // NOTE: We do NOT call addDrawableChild(btn) here.
-        // The toggle button is rendered manually in render() at its scrolled position.
-        // Adding it as a child would cause it to render at its original (unscrolled)
-        // position via Screen.render() AND at its scrolled position here.
-        rows.add(new RowEntry(RowType.TOGGLE, label, description, y, toggleX, btn));
+
+        rows.add(new RowEntry(RowType.TOGGLE, label, description, y, toggleX, toggleY, btn, getter, setter));
         return y + ROW_HEIGHT;
     }
 
@@ -265,6 +287,7 @@ public class SexaPerfConfigScreen extends Screen {
     public boolean mouseClicked(net.minecraft.client.gui.Click click, boolean doubleClick) {
         double mouseX = click.comp_4798();
         double mouseY = click.comp_4799();
+
         // Check scrollbar track click
         if (maxScroll > 0 && mouseX >= contentRight && mouseX <= contentRight + SCROLLBAR_WIDTH
                 && mouseY >= scrollableTop && mouseY <= scrollableBottom) {
@@ -283,6 +306,28 @@ public class SexaPerfConfigScreen extends Screen {
             scrollOffset = Math.max(0.0f, Math.min(scrollOffset, maxScroll));
             return true;
         }
+
+        // Check toggle button clicks
+        for (RowEntry row : rows) {
+            if (row.type == RowType.TOGGLE && row.button != null) {
+                int drawY = row.baseY - (int) scrollOffset;
+                int buttonX = row.toggleX;
+                int buttonY = row.toggleY - (int) scrollOffset;
+
+                // Check if click is within button bounds (accounting for scroll)
+                if (mouseX >= buttonX && mouseX <= buttonX + TOGGLE_WIDTH
+                        && mouseY >= buttonY && mouseY <= buttonY + TOGGLE_HEIGHT) {
+                    // Toggle the value
+                    boolean newVal = !row.getter.getAsBoolean();
+                    row.setter.accept(newVal);
+                    ConfigManager.markChanged();
+                    // Update button text
+                    row.button.setMessage(Text.literal(newVal ? "[ON]" : "[OFF]"));
+                    return true;
+                }
+            }
+        }
+
         return super.mouseClicked(click, doubleClick);
     }
 
@@ -361,8 +406,10 @@ public class SexaPerfConfigScreen extends Screen {
                     context.drawText(textRenderer, descText,
                             contentLeft + 16, drawY + 16, TEXT_SECONDARY, false);
 
-                    // Render the toggle widget at its current (scrolled) position
+                    // Update button position for rendering
                     if (row.button != null) {
+                        row.button.setX(row.toggleX);
+                        row.button.setY(drawY + 6);
                         row.button.render(context, mouseX, mouseY, delta);
                     }
                 }
@@ -414,7 +461,10 @@ public class SexaPerfConfigScreen extends Screen {
         final int valueColor;
         final int baseY;
         final int toggleX;
+        final int toggleY;
         ButtonWidget button;
+        final BooleanSupplier getter;
+        final Consumer<Boolean> setter;
 
         RowEntry(RowType type, String label, String description, int baseY) {
             this.type = type;
@@ -424,10 +474,14 @@ public class SexaPerfConfigScreen extends Screen {
             this.valueColor = TEXT_PRIMARY;
             this.baseY = baseY;
             this.toggleX = 0;
+            this.toggleY = 0;
             this.button = null;
+            this.getter = null;
+            this.setter = null;
         }
 
-        RowEntry(RowType type, String label, String description, int baseY, int toggleX, ButtonWidget button) {
+        RowEntry(RowType type, String label, String description, int baseY, int toggleX, int toggleY,
+                 ButtonWidget button, BooleanSupplier getter, Consumer<Boolean> setter) {
             this.type = type;
             this.label = label;
             this.description = description;
@@ -435,7 +489,10 @@ public class SexaPerfConfigScreen extends Screen {
             this.valueColor = TEXT_PRIMARY;
             this.baseY = baseY;
             this.toggleX = toggleX;
+            this.toggleY = toggleY;
             this.button = button;
+            this.getter = getter;
+            this.setter = setter;
         }
 
         RowEntry(RowType type, String label, String value, int baseY, int valueColor) {
@@ -446,7 +503,10 @@ public class SexaPerfConfigScreen extends Screen {
             this.valueColor = valueColor;
             this.baseY = baseY;
             this.toggleX = 0;
+            this.toggleY = 0;
             this.button = null;
+            this.getter = null;
+            this.setter = null;
         }
     }
 }
