@@ -37,13 +37,17 @@ public class SexaPerfConfigScreen extends Screen {
     private static final int BORDER_COLOR = 0xFF292D36;
 
     private static final int CONTENT_WIDTH = 400;
-    private static final int TOGGLE_WIDTH = 56;
-    private static final int TOGGLE_HEIGHT = 20;
+    private static final int CONTROL_WIDTH = 80;  // Width for numeric controls (+/- + value)
+    private static final int CONTROL_HEIGHT = 20;
     private static final int ROW_HEIGHT = 32;
     private static final int SECTION_GAP = 18;
     private static final int HEADER_HEIGHT = 80;
     private static final int FOOTER_HEIGHT = 52;
     private static final int SCROLLBAR_WIDTH = 8;
+
+    // Numeric step constants
+    private static final float DEFAULT_FLOAT_STEP = 0.25f;
+    private static final int DEFAULT_INT_STEP = 1;
 
     private final Screen parent;
     private final SexaPerfConfigData config;
@@ -176,7 +180,7 @@ public class SexaPerfConfigScreen extends Screen {
                 "Master toggle for all particle optimizations.",
                 () -> config.particleOptimizationEnabled, v -> config.particleOptimizationEnabled = v);
 
-        // Particle Culling (requires MixinExtras for full implementation)
+        // Particle Culling
         y = addToggleRow(y, "Particle Frustum Culling",
                 "Culls particles outside the view frustum (requires MixinExtras).",
                 () -> config.particleCullingEnabled, v -> config.particleCullingEnabled = v);
@@ -200,14 +204,18 @@ public class SexaPerfConfigScreen extends Screen {
         y = addToggleRow(y, "Disable All Particles",
                 "Completely disables all client-side particle spawning.",
                 () -> config.disableAllParticles, v -> config.disableAllParticles = v);
-        y = addSliderRow(y, "ALL Mode Reduction",
-                "Spawn reduction when particles set to ALL (0.0 - 1.0).",
+        
+        // Numeric controls with proper +/- buttons and 0.25 step
+        y = addFloatNumericRow(y, "ALL Mode Reduction",
+                "Spawn reduction when particles set to ALL (0.0 - 1.0). Step: 0.25",
                 () -> config.reduceAllChance,
-                v -> config.reduceAllChance = v, 0.0f, 1.0f);
-        y = addSliderRow(y, "DECREASED Mode Reduction",
-                "Spawn reduction when particles set to DECREASED (0.0 - 1.0).",
+                v -> config.reduceAllChance = v,
+                0.0f, 1.0f, DEFAULT_FLOAT_STEP);
+        y = addFloatNumericRow(y, "DECREASED Mode Reduction",
+                "Spawn reduction when particles set to DECREASED (0.0 - 1.0). Step: 0.25",
                 () -> config.reduceDecreasedChance,
-                v -> config.reduceDecreasedChance = v, 0.0f, 1.0f);
+                v -> config.reduceDecreasedChance = v,
+                0.0f, 1.0f, DEFAULT_FLOAT_STEP);
 
         // Per-Type Particle Control
         y = addTextFieldRow(y, "Per-Type Reductions (JSON)",
@@ -230,16 +238,18 @@ public class SexaPerfConfigScreen extends Screen {
                 () -> config.disableAllPotionParticles, v -> config.disableAllPotionParticles = v);
 
         // Particle Render Distance
-        y = addSliderRow(y, "Particle Render Distance Multiplier",
-                "Multiplier for particle render distance (0.1 - 2.0).",
+        y = addFloatNumericRow(y, "Particle Render Distance Multiplier",
+                "Multiplier for particle render distance (0.1 - 2.0). Step: 0.25",
                 () -> config.particleRenderDistanceMultiplier,
-                v -> config.particleRenderDistanceMultiplier = v, 0.1f, 2.0f);
+                v -> config.particleRenderDistanceMultiplier = v,
+                0.1f, 2.0f, DEFAULT_FLOAT_STEP);
 
-        // Maximum Particle Count
-        y = addTextFieldRow(y, "Max Particles Per Sheet",
-                "Maximum particles per texture sheet (0 = vanilla default 16384). REQUIRES RESTART.",
-                () -> String.valueOf(config.maxParticlesPerSheet),
-                v -> config.maxParticlesPerSheet = Integer.parseInt(v));
+        // Maximum Particle Count - integer numeric control
+        y = addIntNumericRow(y, "Max Particles Per Sheet",
+                "Maximum particles per texture sheet (0 = vanilla default 16384). REQUIRES RESTART. Step: 1",
+                () -> config.maxParticlesPerSheet,
+                v -> config.maxParticlesPerSheet = v,
+                0, 32768, DEFAULT_INT_STEP);
         y += SECTION_GAP;
 
         // Section 6: Shader Compatibility
@@ -261,7 +271,7 @@ public class SexaPerfConfigScreen extends Screen {
                 config.compatibilityWarnings, TEXT_SECONDARY);
         y += SECTION_GAP;
 
-        // Section 6: Performance Monitor
+        // Section 7: Performance Monitor
         y = addSectionHeader(y, "Performance Monitor");
         y = addStatusRow(y, "Current FPS",
                 String.format("%.1f FPS", config.currentFps), TEXT_SECONDARY);
@@ -290,7 +300,7 @@ public class SexaPerfConfigScreen extends Screen {
                             ConfigManager.resetToDefaults();
                             client.setScreen(new SexaPerfConfigScreen(client.currentScreen));
                         })))
-        .dimensions(width / 2 - 100, footerY, 100, TOGGLE_HEIGHT)
+        .dimensions(width / 2 - 100, footerY, 100, CONTROL_HEIGHT)
         .build();
         addDrawableChild(resetBtn);
 
@@ -300,7 +310,7 @@ public class SexaPerfConfigScreen extends Screen {
                     ConfigManager.save();
                     client.setScreen(parent);
                 })
-        .dimensions(width / 2 + 10, footerY, 60, TOGGLE_HEIGHT)
+        .dimensions(width / 2 + 10, footerY, 60, CONTROL_HEIGHT)
         .build();
         addDrawableChild(doneBtn);
     }
@@ -315,25 +325,60 @@ public class SexaPerfConfigScreen extends Screen {
 
     /**
      * Adds a toggle setting row. Returns the next Y position.
-     * The toggle button is created but NOT added as a screen child -
-     * it is rendered manually in render() at the correct scrolled position.
-     * Click handling is done manually in mouseClicked().
      */
     private int addToggleRow(int y, String label, String description,
                              BooleanSupplier getter, Consumer<Boolean> setter) {
-        int toggleX = contentRight - TOGGLE_WIDTH;
-        int toggleY = y + 6; // Center vertically in row
+        int controlX = contentRight - CONTROL_WIDTH;
+        int controlY = y + 6;
 
         ButtonWidget btn = ButtonWidget.builder(
                 Text.literal(getter.getAsBoolean() ? "[ON]" : "[OFF]"),
                 btn2 -> {
-                    // This callback won't be used since we don't add as child
                     // Click handling is done in mouseClicked()
                 })
-        .dimensions(toggleX, toggleY, TOGGLE_WIDTH, TOGGLE_HEIGHT)
+        .dimensions(controlX, controlY, CONTROL_WIDTH, CONTROL_HEIGHT)
         .build();
 
-        rows.add(new RowEntry(RowType.TOGGLE, label, description, y, toggleX, toggleY, btn, getter, setter));
+        rows.add(new RowEntry(RowType.TOGGLE, label, description, y, controlX, controlY, btn, getter, setter));
+        return y + ROW_HEIGHT;
+    }
+
+    /**
+     * Adds a float numeric setting row with +/- buttons. Returns the next Y position.
+     */
+    private int addFloatNumericRow(int y, String label, String description,
+                                   Supplier<Float> getter, Consumer<Float> setter,
+                                   float min, float max, float step) {
+        int controlX = contentRight - CONTROL_WIDTH;
+        int controlY = y + 6;
+
+        // Create the numeric control widget (handles +/- buttons internally)
+        NumericControlWidget<Float> control = new NumericControlWidget<>(
+                controlX, controlY, CONTROL_WIDTH, CONTROL_HEIGHT,
+                getter, setter, min, max, step,
+                v -> String.format("%.2f", v),
+                Float::compare);
+
+        rows.add(new RowEntry(RowType.NUMERIC, label, description, y, controlX, controlY, control));
+        return y + ROW_HEIGHT;
+    }
+
+    /**
+     * Adds an integer numeric setting row with +/- buttons. Returns the next Y position.
+     */
+    private int addIntNumericRow(int y, String label, String description,
+                                 Supplier<Integer> getter, Consumer<Integer> setter,
+                                 int min, int max, int step) {
+        int controlX = contentRight - CONTROL_WIDTH;
+        int controlY = y + 6;
+
+        NumericControlWidget<Integer> control = new NumericControlWidget<>(
+                controlX, controlY, CONTROL_WIDTH, CONTROL_HEIGHT,
+                getter, setter, min, max, step,
+                String::valueOf,
+                Integer::compare);
+
+        rows.add(new RowEntry(RowType.NUMERIC, label, description, y, controlX, controlY, control));
         return y + ROW_HEIGHT;
     }
 
@@ -346,92 +391,27 @@ public class SexaPerfConfigScreen extends Screen {
     }
 
     /**
-     * Adds a dropdown setting row. Returns the next Y position.
-     */
-    private int addDropdownRow(int y, String label, String description,
-                               String[] options, java.util.function.IntSupplier getter, java.util.function.IntConsumer setter) {
-        int toggleX = contentRight - TOGGLE_WIDTH;
-        int toggleY = y + 6;
-        
-        int currentIndex = getter.getAsInt();
-        String currentOption = (currentIndex >= 0 && currentIndex < options.length) ? options[currentIndex] : options[0];
-        
-        ButtonWidget btn = ButtonWidget.builder(
-                Text.literal(currentOption),
-                btn2 -> {
-                    int newIndex = (getter.getAsInt() + 1) % options.length;
-                    setter.accept(newIndex);
-                    ConfigManager.markChanged();
-                    btn2.setMessage(Text.literal(options[newIndex]));
-                })
-        .dimensions(toggleX, toggleY, TOGGLE_WIDTH, TOGGLE_HEIGHT)
-        .build();
-
-        rows.add(new RowEntry(RowType.TOGGLE, label, description, y, toggleX, toggleY, btn, 
-                () -> getter.getAsInt() == 1, 
-                v -> setter.accept(v ? 1 : 0)));
-        return y + ROW_HEIGHT;
-    }
-
-    /**
-     * Adds a slider setting row for float values. Returns the next Y position.
-     */
-    private int addSliderRow(int y, String label, String description,
-                             Supplier<Float> getter, Consumer<Float> setter,
-                             float min, float max) {
-        int toggleX = contentRight - TOGGLE_WIDTH;
-        int toggleY = y + 6;
-        
-        float currentValue = getter.get();
-        String displayValue = String.format("%.2f", currentValue);
-        
-        ButtonWidget btn = ButtonWidget.builder(
-                Text.literal(displayValue),
-                btn2 -> {
-                    // Simple increment/decrement for slider-like behavior
-                    float newValue = currentValue + 0.1f;
-                    if (newValue > max) newValue = min;
-                    if (newValue < min) newValue = max;
-                    setter.accept(newValue);
-                    ConfigManager.markChanged();
-                    btn2.setMessage(Text.literal(String.format("%.2f", newValue)));
-                })
-        .dimensions(toggleX, toggleY, TOGGLE_WIDTH, TOGGLE_HEIGHT)
-        .build();
-
-        rows.add(new RowEntry(RowType.TOGGLE, label, description, y, toggleX, toggleY, btn,
-                () -> getter.get() > (min + max) / 2,
-                v -> setter.accept(v ? max : min)));
-        return y + ROW_HEIGHT;
-    }
-
-    /**
-     * Adds a text field setting row. Returns the next Y position.
-     * Note: Uses a simple button that cycles through common values for simplicity.
-     * For full text input, a custom widget would be needed.
+     * Adds a text field setting row (for JSON/comma-separated values). Returns the next Y position.
      */
     private int addTextFieldRow(int y, String label, String description,
-                                java.util.function.Supplier<String> getter, java.util.function.Consumer<String> setter) {
-        int toggleX = contentRight - TOGGLE_WIDTH;
-        int toggleY = y + 6;
-        
+                                Supplier<String> getter, Consumer<String> setter) {
+        int controlX = contentRight - CONTROL_WIDTH;
+        int controlY = y + 6;
+
         String currentValue = getter.get();
         String displayValue = currentValue.length() > 20 ? currentValue.substring(0, 17) + "..." : currentValue;
         if (displayValue.isEmpty()) displayValue = "(empty)";
-        
+
         ButtonWidget btn = ButtonWidget.builder(
                 Text.literal(displayValue),
                 btn2 -> {
-                    // For text fields, we can't easily do text input in vanilla GUI
-                    // This is a placeholder - real implementation would need a custom widget
+                    // Placeholder - full text input would need custom widget
                     ConfigManager.markChanged();
                 })
-        .dimensions(toggleX, toggleY, TOGGLE_WIDTH, TOGGLE_HEIGHT)
+        .dimensions(controlX, controlY, CONTROL_WIDTH, CONTROL_HEIGHT)
         .build();
 
-        rows.add(new RowEntry(RowType.TOGGLE, label, description, y, toggleX, toggleY, btn,
-                () -> !getter.get().isEmpty(),
-                v -> setter.accept(v ? "true" : "false")));
+        rows.add(new RowEntry(RowType.TEXT_FIELD, label, description, y, controlX, controlY, btn, getter, setter));
         return y + ROW_HEIGHT;
     }
 
@@ -454,39 +434,33 @@ public class SexaPerfConfigScreen extends Screen {
         // Check scrollbar track click
         if (maxScroll > 0 && mouseX >= contentRight && mouseX <= contentRight + SCROLLBAR_WIDTH
                 && mouseY >= scrollableTop && mouseY <= scrollableBottom) {
-            // Calculate where the user clicked relative to the track
             int trackHeight = scrollableBottom - scrollableTop;
             int thumbHeight = Math.max(20, (int) (trackHeight * ((float) (scrollableBottom - scrollableTop) / contentHeight)));
             int thumbY = scrollableTop + (int) (scrollOffset / maxScroll * (trackHeight - thumbHeight));
 
             if (mouseY < thumbY) {
-                // Clicked above thumb - scroll up by one viewport
                 scrollOffset -= (scrollableBottom - scrollableTop) * 0.75f;
             } else if (mouseY > thumbY + thumbHeight) {
-                // Clicked below thumb - scroll down by one viewport
                 scrollOffset += (scrollableBottom - scrollableTop) * 0.75f;
             }
             scrollOffset = Math.max(0.0f, Math.min(scrollOffset, maxScroll));
             return true;
         }
 
-        // Check toggle button clicks
+        // Check control clicks (toggle, numeric, text field)
         for (RowEntry row : rows) {
-            if (row.type == RowType.TOGGLE && row.button != null) {
+            if (row.control != null) {
                 int drawY = row.baseY - (int) scrollOffset;
-                int buttonX = row.toggleX;
-                int buttonY = row.toggleY - (int) scrollOffset;
+                int controlX = row.controlX;
+                int controlY = row.controlY - (int) scrollOffset;
 
-                // Check if click is within button bounds (accounting for scroll)
-                if (mouseX >= buttonX && mouseX <= buttonX + TOGGLE_WIDTH
-                        && mouseY >= buttonY && mouseY <= buttonY + TOGGLE_HEIGHT) {
-                    // Toggle the value
-                    boolean newVal = !row.getter.getAsBoolean();
-                    row.setter.accept(newVal);
-                    ConfigManager.markChanged();
-                    // Update button text
-                    row.button.setMessage(Text.literal(newVal ? "[ON]" : "[OFF]"));
-                    return true;
+                if (mouseX >= controlX && mouseX <= controlX + CONTROL_WIDTH
+                        && mouseY >= controlY && mouseY <= controlY + CONTROL_HEIGHT) {
+                    // Delegate to control's click handler
+                    if (row.control.onClick(mouseX, mouseY, controlX, controlY)) {
+                        ConfigManager.markChanged();
+                        return true;
+                    }
                 }
             }
         }
@@ -500,12 +474,10 @@ public class SexaPerfConfigScreen extends Screen {
         double mouseY = click.comp_4799();
         if (maxScroll > 0 && mouseX >= contentRight && mouseX <= contentRight + SCROLLBAR_WIDTH
                 && mouseY >= scrollableTop && mouseY <= scrollableBottom) {
-            // Dragging the scrollbar thumb
             int trackHeight = scrollableBottom - scrollableTop;
             int thumbHeight = Math.max(20, (int) (trackHeight * ((float) (scrollableBottom - scrollableTop) / contentHeight)));
             int thumbY = scrollableTop + (int) (scrollOffset / maxScroll * (trackHeight - thumbHeight));
 
-            // Calculate new thumb position based on mouse Y
             float newThumbY = (float) (mouseY - thumbHeight / 2.0);
             float newThumbYClamped = Math.max(scrollableTop, Math.min(scrollableBottom - thumbHeight, newThumbY));
             float scrollFraction = (newThumbYClamped - scrollableTop) / (trackHeight - thumbHeight);
@@ -544,7 +516,7 @@ public class SexaPerfConfigScreen extends Screen {
         // Scrollable content area panel
         context.fill(contentLeft, scrollableTop, contentRight, scrollableBottom, PANEL_COLOR);
 
-        // Draw scrollable content (headers, labels, descriptions, toggle widgets)
+        // Draw scrollable content
         int clipTop = scrollableTop;
         int clipBottom = scrollableBottom;
         context.enableScissor(contentLeft, clipTop, contentRight, clipBottom);
@@ -569,9 +541,35 @@ public class SexaPerfConfigScreen extends Screen {
                     context.drawText(textRenderer, descText,
                             contentLeft + 16, drawY + 16, TEXT_SECONDARY, false);
 
-                    // Update button position for rendering
                     if (row.button != null) {
-                        row.button.setX(row.toggleX);
+                        row.button.setX(row.controlX);
+                        row.button.setY(drawY + 6);
+                        row.button.render(context, mouseX, mouseY, delta);
+                    }
+                }
+                case NUMERIC -> {
+                    Text labelText = Text.literal(row.label);
+                    Text descText = Text.literal(row.description);
+                    context.drawText(textRenderer, labelText,
+                            contentLeft + 16, drawY + 2, TEXT_PRIMARY, false);
+                    context.drawText(textRenderer, descText,
+                            contentLeft + 16, drawY + 16, TEXT_SECONDARY, false);
+
+                    if (row.control != null) {
+                        row.control.setPosition(row.controlX, drawY + 6);
+                        row.control.render(context, textRenderer, mouseX, mouseY, delta);
+                    }
+                }
+                case TEXT_FIELD -> {
+                    Text labelText = Text.literal(row.label);
+                    Text descText = Text.literal(row.description);
+                    context.drawText(textRenderer, labelText,
+                            contentLeft + 16, drawY + 2, TEXT_PRIMARY, false);
+                    context.drawText(textRenderer, descText,
+                            contentLeft + 16, drawY + 16, TEXT_SECONDARY, false);
+
+                    if (row.button != null) {
+                        row.button.setX(row.controlX);
                         row.button.setY(drawY + 6);
                         row.button.render(context, mouseX, mouseY, delta);
                     }
@@ -596,9 +594,7 @@ public class SexaPerfConfigScreen extends Screen {
             int thumbHeight = Math.max(20, (int) (trackHeight * ((float) trackHeight / contentHeight)));
             int thumbY = scrollableTop + (int) (scrollOffset / maxScroll * (trackHeight - thumbHeight));
 
-            // Scrollbar track
             context.fill(contentRight, scrollableTop, contentRight + SCROLLBAR_WIDTH, scrollableBottom, 0xFF292D36);
-            // Scrollbar thumb
             context.fill(contentRight, thumbY, contentRight + SCROLLBAR_WIDTH, thumbY + thumbHeight, ACCENT_COLOR);
         }
 
@@ -610,10 +606,156 @@ public class SexaPerfConfigScreen extends Screen {
     }
 
     /**
-     * Describes a single row in the scrollable content.
+     * Row types in the scrollable content.
      */
     private enum RowType {
-        SECTION, TOGGLE, STATUS, BUTTON
+        SECTION, TOGGLE, NUMERIC, TEXT_FIELD, STATUS, BUTTON
+    }
+
+    /**
+     * Generic numeric control widget with +/- buttons.
+     */
+    private static class NumericControlWidget<T extends Number & Comparable<T>> {
+        private int x, y, width, height;
+        private final Supplier<T> getter;
+        private final Consumer<T> setter;
+        private final T min, max, step;
+        private final java.util.function.Function<T, String> formatter;
+        private final java.util.Comparator<T> comparator;
+
+        // Button dimensions
+        private static final int BUTTON_SIZE = 20;
+        private int minusButtonX, plusButtonX, valueX;
+        private int buttonY;
+
+        NumericControlWidget(int x, int y, int width, int height,
+                             Supplier<T> getter, Consumer<T> setter,
+                             T min, T max, T step,
+                             java.util.function.Function<T, String> formatter,
+                             java.util.Comparator<T> comparator) {
+            this.x = x;
+            this.y = y;
+            this.width = width;
+            this.height = height;
+            this.getter = getter;
+            this.setter = setter;
+            this.min = min;
+            this.max = max;
+            this.step = step;
+            this.formatter = formatter;
+            this.comparator = comparator;
+
+            // Layout: [ - ] [ value ] [ + ]
+            int buttonSize = BUTTON_SIZE;
+            int valueWidth = width - 2 * buttonSize;
+            this.minusButtonX = x;
+            this.valueX = x + buttonSize;
+            this.plusButtonX = x + buttonSize + valueWidth;
+            this.buttonY = y;
+        }
+
+        void setPosition(int x, int y) {
+            this.x = x;
+            this.y = y;
+            this.minusButtonX = x;
+            this.valueX = x + BUTTON_SIZE;
+            this.plusButtonX = x + BUTTON_SIZE + (width - 2 * BUTTON_SIZE);
+            this.buttonY = y;
+        }
+
+        boolean onClick(double mouseX, double mouseY, int controlX, int controlY) {
+            int buttonSize = BUTTON_SIZE;
+            int minusX = controlX;
+            int plusX = controlX + width - buttonSize;
+
+            // Check minus button
+            if (mouseX >= minusX && mouseX <= minusX + buttonSize
+                    && mouseY >= controlY && mouseY <= controlY + height) {
+                T current = getter.get();
+                T newValue = subtractStep(current, step);
+                if (comparator.compare(newValue, min) >= 0) {
+                    setter.accept(newValue);
+                }
+                return true;
+            }
+
+            // Check plus button
+            if (mouseX >= plusX && mouseX <= plusX + buttonSize
+                    && mouseY >= controlY && mouseY <= controlY + height) {
+                T current = getter.get();
+                T newValue = addStep(current, step);
+                if (comparator.compare(newValue, max) <= 0) {
+                    setter.accept(newValue);
+                }
+                return true;
+            }
+
+            return false;
+        }
+
+        @SuppressWarnings("unchecked")
+        private T addStep(T value, T step) {
+            if (value instanceof Float) {
+                return (T) Float.valueOf(Math.round((value.floatValue() + step.floatValue()) * 100.0f) / 100.0f);
+            } else if (value instanceof Double) {
+                return (T) Double.valueOf(Math.round((value.doubleValue() + step.doubleValue()) * 100.0) / 100.0);
+            } else if (value instanceof Integer) {
+                return (T) Integer.valueOf(value.intValue() + step.intValue());
+            } else if (value instanceof Long) {
+                return (T) Long.valueOf(value.longValue() + step.longValue());
+            }
+            return value;
+        }
+
+        @SuppressWarnings("unchecked")
+        private T subtractStep(T value, T step) {
+            if (value instanceof Float) {
+                return (T) Float.valueOf(Math.round((value.floatValue() - step.floatValue()) * 100.0f) / 100.0f);
+            } else if (value instanceof Double) {
+                return (T) Double.valueOf(Math.round((value.doubleValue() - step.doubleValue()) * 100.0) / 100.0);
+            } else if (value instanceof Integer) {
+                return (T) Integer.valueOf(value.intValue() - step.intValue());
+            } else if (value instanceof Long) {
+                return (T) Long.valueOf(value.longValue() - step.longValue());
+            }
+            return value;
+        }
+
+        void render(DrawContext context, net.minecraft.client.font.TextRenderer textRenderer, int mouseX, int mouseY, float delta) {
+            int buttonSize = BUTTON_SIZE;
+            int valueWidth = width - 2 * buttonSize;
+
+            // Background for entire control
+            context.fill(x, y, x + width, y + height, 0xFF292D36);
+            // Draw border manually (top, bottom, left, right)
+            context.fill(x, y, x + width, y + 1, ACCENT_COLOR); // top
+            context.fill(x, y + height - 1, x + width, y + height, ACCENT_COLOR); // bottom
+            context.fill(x, y, x + 1, y + height, ACCENT_COLOR); // left
+            context.fill(x + width - 1, y, x + width, y + height, ACCENT_COLOR); // right
+
+            // Minus button
+            boolean minusHovered = mouseX >= x && mouseX <= x + buttonSize && mouseY >= y && mouseY <= y + height;
+            context.fill(x, y, x + buttonSize, y + height, minusHovered ? 0xFF9875E8 : 0xFF3D4250);
+            context.drawText(textRenderer, Text.literal("-"),
+                    x + buttonSize / 2 - textRenderer.getWidth("-") / 2,
+                    y + (height - 8) / 2, TEXT_PRIMARY, true);
+
+            // Value display
+            T current = getter.get();
+            String valueStr = formatter.apply(current);
+            int valueXPos = x + buttonSize + (valueWidth - textRenderer.getWidth(valueStr)) / 2;
+            context.fill(x + buttonSize, y, x + buttonSize + valueWidth, y + height, 0xFF1A1D24);
+            context.drawText(textRenderer, Text.literal(valueStr), valueXPos,
+                    y + (height - 8) / 2, TEXT_PRIMARY, true);
+
+            // Plus button
+            int plusX = x + buttonSize + valueWidth;
+            boolean plusHovered = mouseX >= plusX && mouseX <= plusX + buttonSize && mouseY >= y && mouseY <= y + height;
+            context.fill(plusX, y, plusX + buttonSize, y + height, plusHovered ? 0xFF9875E8 : 0xFF3D4250);
+            context.drawText(textRenderer, Text.literal("+"),
+                    plusX + buttonSize / 2 - textRenderer.getWidth("+") / 2,
+                    y + (height - 8) / 2, TEXT_PRIMARY, true);
+        }
     }
 
     private static final class RowEntry {
@@ -623,11 +765,14 @@ public class SexaPerfConfigScreen extends Screen {
         final String value;
         final int valueColor;
         final int baseY;
-        final int toggleX;
-        final int toggleY;
+        final int controlX;
+        final int controlY;
         ButtonWidget button;
+        NumericControlWidget<?> control;
         final BooleanSupplier getter;
         final Consumer<Boolean> setter;
+        final Supplier<String> stringGetter;
+        final Consumer<String> stringSetter;
 
         RowEntry(RowType type, String label, String description, int baseY) {
             this.type = type;
@@ -636,14 +781,17 @@ public class SexaPerfConfigScreen extends Screen {
             this.value = null;
             this.valueColor = TEXT_PRIMARY;
             this.baseY = baseY;
-            this.toggleX = 0;
-            this.toggleY = 0;
+            this.controlX = 0;
+            this.controlY = 0;
             this.button = null;
+            this.control = null;
             this.getter = null;
             this.setter = null;
+            this.stringGetter = null;
+            this.stringSetter = null;
         }
 
-        RowEntry(RowType type, String label, String description, int baseY, int toggleX, int toggleY,
+        RowEntry(RowType type, String label, String description, int baseY, int controlX, int controlY,
                  ButtonWidget button, BooleanSupplier getter, Consumer<Boolean> setter) {
             this.type = type;
             this.label = label;
@@ -651,11 +799,50 @@ public class SexaPerfConfigScreen extends Screen {
             this.value = null;
             this.valueColor = TEXT_PRIMARY;
             this.baseY = baseY;
-            this.toggleX = toggleX;
-            this.toggleY = toggleY;
+            this.controlX = controlX;
+            this.controlY = controlY;
             this.button = button;
+            this.control = null;
             this.getter = getter;
             this.setter = setter;
+            this.stringGetter = null;
+            this.stringSetter = null;
+        }
+
+        RowEntry(RowType type, String label, String description, int baseY, int controlX, int controlY,
+                 NumericControlWidget<?> control) {
+            this.type = type;
+            this.label = label;
+            this.description = description;
+            this.value = null;
+            this.valueColor = TEXT_PRIMARY;
+            this.baseY = baseY;
+            this.controlX = controlX;
+            this.controlY = controlY;
+            this.button = null;
+            this.control = control;
+            this.getter = null;
+            this.setter = null;
+            this.stringGetter = null;
+            this.stringSetter = null;
+        }
+
+        RowEntry(RowType type, String label, String description, int baseY, int controlX, int controlY,
+                 ButtonWidget button, Supplier<String> getter, Consumer<String> setter) {
+            this.type = type;
+            this.label = label;
+            this.description = description;
+            this.value = null;
+            this.valueColor = TEXT_PRIMARY;
+            this.baseY = baseY;
+            this.controlX = controlX;
+            this.controlY = controlY;
+            this.button = button;
+            this.control = null;
+            this.getter = null;
+            this.setter = null;
+            this.stringGetter = getter;
+            this.stringSetter = setter;
         }
 
         RowEntry(RowType type, String label, String value, int baseY, int valueColor) {
@@ -665,11 +852,14 @@ public class SexaPerfConfigScreen extends Screen {
             this.value = value;
             this.valueColor = valueColor;
             this.baseY = baseY;
-            this.toggleX = 0;
-            this.toggleY = 0;
+            this.controlX = 0;
+            this.controlY = 0;
             this.button = null;
+            this.control = null;
             this.getter = null;
             this.setter = null;
+            this.stringGetter = null;
+            this.stringSetter = null;
         }
     }
 }
