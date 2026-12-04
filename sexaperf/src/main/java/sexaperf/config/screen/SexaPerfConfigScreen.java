@@ -449,11 +449,26 @@ public class SexaPerfConfigScreen extends Screen {
 
         // Check control clicks (toggle, numeric, text field)
         for (RowEntry row : rows) {
-            if (row.control != null) {
-                int drawY = row.baseY - (int) scrollOffset;
-                int controlX = row.controlX;
-                int controlY = row.controlY - (int) scrollOffset;
+            int drawY = row.baseY - (int) scrollOffset;
+            int controlX = row.controlX;
+            int controlY = row.controlY - (int) scrollOffset;
 
+            // Check button clicks (toggle buttons, text field buttons)
+            if (row.button != null) {
+                if (mouseX >= controlX && mouseX <= controlX + CONTROL_WIDTH
+                        && mouseY >= controlY && mouseY <= controlY + CONTROL_HEIGHT) {
+                    // Toggle the value
+                    boolean newVal = !row.getter.getAsBoolean();
+                    row.setter.accept(newVal);
+                    ConfigManager.markChanged();
+                    // Update button text
+                    row.button.setMessage(Text.literal(newVal ? "[ON]" : "[OFF]"));
+                    return true;
+                }
+            }
+
+            // Check numeric control clicks
+            if (row.control != null) {
                 if (mouseX >= controlX && mouseX <= controlX + CONTROL_WIDTH
                         && mouseY >= controlY && mouseY <= controlY + CONTROL_HEIGHT) {
                     // Delegate to control's click handler
