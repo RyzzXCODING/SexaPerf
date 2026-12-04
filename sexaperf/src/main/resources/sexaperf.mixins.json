@@ -5,7 +5,8 @@
     "MixinParticleManager",
     "MixinChunkRenderer",
     "MixinEntityRenderer",
-    "MixinWorldRenderer"
+    "MixinWorldRenderer",
+    "MixinBlockEntityRenderer"
   ],
   "injectors": {
     "defaultRequire": 0
@@ -14,7 +15,8 @@
     "MixinParticleManager",
     "MixinChunkRenderer",
     "MixinEntityRenderer",
-    "MixinWorldRenderer"
+    "MixinWorldRenderer",
+    "MixinBlockEntityRenderer"
   ],
   "server": []
 }

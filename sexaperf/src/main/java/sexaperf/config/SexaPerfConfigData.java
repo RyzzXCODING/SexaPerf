@@ -117,7 +117,7 @@ public class SexaPerfConfigData {
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // E. Shader Compatibility (diagnostic)
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
     /** Whether Iris Shaders is detected as installed. */
     public boolean irisInstalled = false;
@@ -140,9 +140,9 @@ public class SexaPerfConfigData {
     /** Compatibility warnings (diagnostic, read-only). */
     public String compatibilityWarnings = "None";
 
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // F. Performance Information (diagnostic)
-    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
     /** Whether to show performance statistics in the config screen. */
     public boolean showPerformanceStats = true;
@@ -167,4 +167,67 @@ public class SexaPerfConfigData {
 
     /** Compatibility status (diagnostic, read-only). */
     public String compatibilityStatus = "Unknown";
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // G. Particle Optimization
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    /** Master toggle for all particle optimizations. */
+    public boolean particleOptimizationEnabled = true;
+
+    // Particle Culling
+    /** Enable particle frustum culling. */
+    public boolean particleCullingEnabled = true;
+
+    /** Particle types to exclude from culling (comma-separated identifiers). */
+    public String particleCullingBlacklist = "";
+
+    // Particle Rendering Optimization
+    /** Enable particle rendering optimizations. */
+    public boolean particleRenderingOptimization = true;
+
+    /** Enable vertex transformation optimization. */
+    public boolean vertexTransformationOptimization = true;
+
+    /** Enable lightmap caching. */
+    public boolean lightmapCaching = true;
+
+    // Particle Spawn Reduction
+    /** Completely disable all client-side particle spawning. */
+    public boolean disableAllParticles = false;
+
+    /** Spawn reduction when in ALL mode (0.0 to 1.0). */
+    public float reduceAllChance = 0.0f;
+
+    /** Spawn reduction when in DECREASED mode (0.0 to 1.0). */
+    public float reduceDecreasedChance = 0.0f;
+
+    // Per-Type Particle Control
+    /** Per-type particle spawn reduction map (JSON format: {"minecraft:smoke":0.5}). */
+    public String particleTypeReductions = "{}";
+
+    // Potion Particle Control
+    /** Disable own potion particles. */
+    public boolean disableOwnPotionParticles = false;
+
+    /** Disable other player potion particles. */
+    public boolean disableOtherPotionParticles = false;
+
+    /** Disable mob potion particles. */
+    public boolean disableMobPotionParticles = false;
+
+    /** Disable all potion particles. */
+    public boolean disableAllPotionParticles = false;
+
+    // Particle Render Distance
+    /** Particle render distance multiplier (0.1 to 2.0). */
+    public float particleRenderDistanceMultiplier = 1.0f;
+
+    // Asynchronous Particle Ticking (requires MixinExtras)
+    /** Enable asynchronous particle ticking (EXPERIMENTAL - requires MixinExtras). */
+    public boolean asynchronousParticleTicking = false;
+
+    // Maximum Particle Count
+    /** Maximum particles per sheet (0 = vanilla default 16384). Requires restart. */
+    public int maxParticlesPerSheet = 0;
 }

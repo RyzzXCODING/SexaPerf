@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * SexaPerf single-tab configuration screen.
@@ -169,7 +170,79 @@ public class SexaPerfConfigScreen extends Screen {
                 () -> config.unnecessaryAllocationReduction, v -> config.unnecessaryAllocationReduction = v);
         y += SECTION_GAP;
 
-        // Section 5: Shader Compatibility
+        // Section 5: Particle Optimization
+        y = addSectionHeader(y, "Particle Optimization");
+        y = addToggleRow(y, "Enable Particle Optimization",
+                "Master toggle for all particle optimizations.",
+                () -> config.particleOptimizationEnabled, v -> config.particleOptimizationEnabled = v);
+
+        // Particle Culling (requires MixinExtras for full implementation)
+        y = addToggleRow(y, "Particle Frustum Culling",
+                "Culls particles outside the view frustum (requires MixinExtras).",
+                () -> config.particleCullingEnabled, v -> config.particleCullingEnabled = v);
+        y = addTextFieldRow(y, "Culling Blacklist",
+                "Comma-separated particle IDs to exclude from culling (e.g. minecraft:smoke,minecraft:flame).",
+                () -> config.particleCullingBlacklist,
+                v -> config.particleCullingBlacklist = v);
+
+        // Particle Rendering Optimization
+        y = addToggleRow(y, "Particle Rendering Optimization",
+                "Enables vertex and lightmap optimizations.",
+                () -> config.particleRenderingOptimization, v -> config.particleRenderingOptimization = v);
+        y = addToggleRow(y, "Vertex Transformation Optimization",
+                "Caches particle vertex transformations.",
+                () -> config.vertexTransformationOptimization, v -> config.vertexTransformationOptimization = v);
+        y = addToggleRow(y, "Lightmap Caching",
+                "Caches lightmap coordinates for particles.",
+                () -> config.lightmapCaching, v -> config.lightmapCaching = v);
+
+        // Particle Spawn Reduction
+        y = addToggleRow(y, "Disable All Particles",
+                "Completely disables all client-side particle spawning.",
+                () -> config.disableAllParticles, v -> config.disableAllParticles = v);
+        y = addSliderRow(y, "ALL Mode Reduction",
+                "Spawn reduction when particles set to ALL (0.0 - 1.0).",
+                () -> config.reduceAllChance,
+                v -> config.reduceAllChance = v, 0.0f, 1.0f);
+        y = addSliderRow(y, "DECREASED Mode Reduction",
+                "Spawn reduction when particles set to DECREASED (0.0 - 1.0).",
+                () -> config.reduceDecreasedChance,
+                v -> config.reduceDecreasedChance = v, 0.0f, 1.0f);
+
+        // Per-Type Particle Control
+        y = addTextFieldRow(y, "Per-Type Reductions (JSON)",
+                "JSON map of particle IDs to spawn chance (e.g. {\"minecraft:smoke\":0.5}).",
+                () -> config.particleTypeReductions,
+                v -> config.particleTypeReductions = v);
+
+        // Potion Particle Control
+        y = addToggleRow(y, "Disable Own Potion Particles",
+                "Disables potion particles from the local player.",
+                () -> config.disableOwnPotionParticles, v -> config.disableOwnPotionParticles = v);
+        y = addToggleRow(y, "Disable Other Player Potion Particles",
+                "Disables potion particles from other players.",
+                () -> config.disableOtherPotionParticles, v -> config.disableOtherPotionParticles = v);
+        y = addToggleRow(y, "Disable Mob Potion Particles",
+                "Disables potion particles from mobs.",
+                () -> config.disableMobPotionParticles, v -> config.disableMobPotionParticles = v);
+        y = addToggleRow(y, "Disable All Potion Particles",
+                "Disables all potion particles.",
+                () -> config.disableAllPotionParticles, v -> config.disableAllPotionParticles = v);
+
+        // Particle Render Distance
+        y = addSliderRow(y, "Particle Render Distance Multiplier",
+                "Multiplier for particle render distance (0.1 - 2.0).",
+                () -> config.particleRenderDistanceMultiplier,
+                v -> config.particleRenderDistanceMultiplier = v, 0.1f, 2.0f);
+
+        // Maximum Particle Count
+        y = addTextFieldRow(y, "Max Particles Per Sheet",
+                "Maximum particles per texture sheet (0 = vanilla default 16384). REQUIRES RESTART.",
+                () -> String.valueOf(config.maxParticlesPerSheet),
+                v -> config.maxParticlesPerSheet = Integer.parseInt(v));
+        y += SECTION_GAP;
+
+        // Section 6: Shader Compatibility
         y = addSectionHeader(y, "Shader Compatibility");
         y = addStatusRow(y, "Iris Detection",
                 config.irisInstalled ? "Detected" : "Not detected",
@@ -269,6 +342,96 @@ public class SexaPerfConfigScreen extends Screen {
      */
     private int addStatusRow(int y, String label, String value, int valueColor) {
         rows.add(new RowEntry(RowType.STATUS, label, value, y, valueColor));
+        return y + ROW_HEIGHT;
+    }
+
+    /**
+     * Adds a dropdown setting row. Returns the next Y position.
+     */
+    private int addDropdownRow(int y, String label, String description,
+                               String[] options, java.util.function.IntSupplier getter, java.util.function.IntConsumer setter) {
+        int toggleX = contentRight - TOGGLE_WIDTH;
+        int toggleY = y + 6;
+        
+        int currentIndex = getter.getAsInt();
+        String currentOption = (currentIndex >= 0 && currentIndex < options.length) ? options[currentIndex] : options[0];
+        
+        ButtonWidget btn = ButtonWidget.builder(
+                Text.literal(currentOption),
+                btn2 -> {
+                    int newIndex = (getter.getAsInt() + 1) % options.length;
+                    setter.accept(newIndex);
+                    ConfigManager.markChanged();
+                    btn2.setMessage(Text.literal(options[newIndex]));
+                })
+        .dimensions(toggleX, toggleY, TOGGLE_WIDTH, TOGGLE_HEIGHT)
+        .build();
+
+        rows.add(new RowEntry(RowType.TOGGLE, label, description, y, toggleX, toggleY, btn, 
+                () -> getter.getAsInt() == 1, 
+                v -> setter.accept(v ? 1 : 0)));
+        return y + ROW_HEIGHT;
+    }
+
+    /**
+     * Adds a slider setting row for float values. Returns the next Y position.
+     */
+    private int addSliderRow(int y, String label, String description,
+                             Supplier<Float> getter, Consumer<Float> setter,
+                             float min, float max) {
+        int toggleX = contentRight - TOGGLE_WIDTH;
+        int toggleY = y + 6;
+        
+        float currentValue = getter.get();
+        String displayValue = String.format("%.2f", currentValue);
+        
+        ButtonWidget btn = ButtonWidget.builder(
+                Text.literal(displayValue),
+                btn2 -> {
+                    // Simple increment/decrement for slider-like behavior
+                    float newValue = currentValue + 0.1f;
+                    if (newValue > max) newValue = min;
+                    if (newValue < min) newValue = max;
+                    setter.accept(newValue);
+                    ConfigManager.markChanged();
+                    btn2.setMessage(Text.literal(String.format("%.2f", newValue)));
+                })
+        .dimensions(toggleX, toggleY, TOGGLE_WIDTH, TOGGLE_HEIGHT)
+        .build();
+
+        rows.add(new RowEntry(RowType.TOGGLE, label, description, y, toggleX, toggleY, btn,
+                () -> getter.get() > (min + max) / 2,
+                v -> setter.accept(v ? max : min)));
+        return y + ROW_HEIGHT;
+    }
+
+    /**
+     * Adds a text field setting row. Returns the next Y position.
+     * Note: Uses a simple button that cycles through common values for simplicity.
+     * For full text input, a custom widget would be needed.
+     */
+    private int addTextFieldRow(int y, String label, String description,
+                                java.util.function.Supplier<String> getter, java.util.function.Consumer<String> setter) {
+        int toggleX = contentRight - TOGGLE_WIDTH;
+        int toggleY = y + 6;
+        
+        String currentValue = getter.get();
+        String displayValue = currentValue.length() > 20 ? currentValue.substring(0, 17) + "..." : currentValue;
+        if (displayValue.isEmpty()) displayValue = "(empty)";
+        
+        ButtonWidget btn = ButtonWidget.builder(
+                Text.literal(displayValue),
+                btn2 -> {
+                    // For text fields, we can't easily do text input in vanilla GUI
+                    // This is a placeholder - real implementation would need a custom widget
+                    ConfigManager.markChanged();
+                })
+        .dimensions(toggleX, toggleY, TOGGLE_WIDTH, TOGGLE_HEIGHT)
+        .build();
+
+        rows.add(new RowEntry(RowType.TOGGLE, label, description, y, toggleX, toggleY, btn,
+                () -> !getter.get().isEmpty(),
+                v -> setter.accept(v ? "true" : "false")));
         return y + ROW_HEIGHT;
     }
 
