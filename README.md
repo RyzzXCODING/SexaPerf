@@ -34,24 +34,25 @@ IN-GAME CONFIGURATION
 
 SexaPerf includes an in-game configuration screen accessible via Fabric Mod Menu.
 Clicking the SexaPerf entry in the Mods Menu opens the configuration screen with
-6 categories:
+a single "Optimize" tab containing all settings on one scrollable page:
 
-  A. General          - Master enable toggle, optimizations toggle, debug logging
-  B. FPS Optimization - FPS, entity rendering, particle, block entity,
-                        frame pacing, background task toggles
-  C. Rendering        - Chunk rendering, frustum culling, occlusion culling,
-                        render batching, buffer management, texture processing
-  D. Memory           - Memory allocation, resource management, cache management,
-                        resource reload toggles
-  E. Shader Compatibility - Iris/Sodium detection, compatibility mode,
-                            safe fallback (diagnostic information)
-  F. Performance Information - FPS, frame time, memory usage, active modules
-                               (diagnostic information)
+Configuration sections on the Optimize page:
+
+  * General          - Master enable toggle, optimizations toggle, debug logging
+  * FPS Optimization - Entity, particle, block entity, frame pacing,
+                       background task toggles
+  * Rendering        - Chunk rendering, frustum culling, occlusion culling,
+                       render batching, buffer management, texture processing
+  * Memory           - Memory allocation, resource management, cache management,
+                       resource reload optimization
+  * Shader Compatibility - Iris/Sodium detection, compatibility mode,
+                           safe fallback (diagnostic information only)
+  * Performance Information - FPS, frame time, memory usage, active modules
+                              (diagnostic information only)
 
 Configuration is saved to `config/sexaperf.json` using a versioned JSON format.
 Settings are automatically saved when changed. A "Reset to Defaults" button
-with confirmation is available. Restart-required settings are noted where
-applicable.
+with confirmation is available.
 
 Mod Menu integration is OPTIONAL: SexaPerf does not depend on Mod Menu and
 will not crash if it is not installed. The config screen can still be accessed
@@ -79,7 +80,7 @@ Artifacts are produced in:
 
   sexaperf/build/libs/
 
-The published JAR is `sexaperf-<version>.jar` (e.g. `sexaperf-1.1.0.jar`).
+The published JAR is `sexaperf-<version>.jar` (e.g. `sexaperf-1.3.0.jar`).
 
 To clean and rebuild:
 
@@ -227,22 +228,40 @@ NOT tested in this session (no Minecraft test environment with a display):
 CHANGELOG
 ---------
 
+1.3.0
+  * Redesign configuration GUI to single-tab "Optimize" page with scrolling
+  * Remove separate category screens (General, FPS, Rendering, Memory,
+    Shader Compatibility, Performance Information)
+  * All settings accessible on one scrollable page with consistent layout
+  * Premium dark UI theme (#111318 background, #9875E8 accent)
+  * Each setting row: name + description on left, [ON]/[OFF] toggle on right
+  * Shader Compatibility and Performance Information as read-only diagnostics
+  * Footer: Reset Defaults (with confirmation) + Done buttons
+  * Version bumped to 1.3.0
+
+1.2.1
+  * Fix MixinChunkRenderer callback type crash on startup
+    (CallbackInfo -> CallbackInfoReturnable for SectionBuilder.build())
+
+1.2.0
+  * Fix Mod Menu Configure button not appearing
+  * Add modmenu entrypoint in fabric.mod.json
+  * Remove broken programmatic ModMenuApiRegistry.register() call
+
+1.1.1
+  * Fix fabric.mod.json: conflicts/breaks must be objects not arrays
+
 1.1.0
-  * Add in-game configuration system with 6 categories (General, FPS Optimization,
-    Rendering, Memory, Shader Compatibility, Performance Information)
-  * Add Fabric Mod Menu integration (optional, does not crash without it)
-  * Add config/sexaperf.json versioned configuration with auto-save and reset
-  * Add configuration screen built with vanilla Minecraft GUI widgets
-  * Update fabric.mod.json to version 1.1.0 with modmenu/cloth-config suggests
+  * Add in-game configuration system with 6 categories
+  * Add Fabric Mod Menu integration (optional)
+  * Add config/sexaperf.json versioned configuration with auto-save/reset
   * Add ModMenuApi and ModMenuApiRegistry compile-time shims (excluded from JAR)
-  * Update mixins to use require = 0 for safe no-op injection
 
 1.0.0 (initial release)
   * Establish SexaPerf Fabric project (Minecraft 1.21.11, Java 21)
   * fabric.mod.json metadata: id sexaperf, author Alpoyy, client environment
   * Client entrypoint (SexaPerfClient) and Iris runtime detection (IrisCompat)
-  * Conservative, require=false mixin skeleton (ParticleManager, BlockEntityRenderer,
-    ChunkRenderer, EntityRenderer, WorldRenderer) -- no behavior change yet
+  * Conservative mixin skeleton (require=0 empty stubs)
   * README with build, compatibility, and Iris stable-version documentation
   * Source pushed to GitHub RyzzXCODING/SexaPerf; Release 1.0.0 with JAR
 

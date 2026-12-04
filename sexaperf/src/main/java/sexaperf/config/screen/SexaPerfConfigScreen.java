@@ -1,90 +1,385 @@
 package sexaperf.config.screen;
 
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 import sexaperf.config.ConfigManager;
+import sexaperf.config.SexaPerfConfigData;
+import sexaperf.IrisCompat;
 import sexaperf.SexaPerfClient;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * SexaPerf main configuration screen.
+ * SexaPerf single-tab configuration screen.
+ *
+ * All settings are accessible on one scrollable "Optimize" page.
+ * No separate category tabs or screens.
+ *
+ * <p>Design: Premium dark UI with purple accent color (#9875E8).
+ * Background: #111318 | Panels: #1A1D24 | Text: #F0F0F0 / #9297A3
  */
 public class SexaPerfConfigScreen extends Screen {
 
-    private static final int BUTTON_WIDTH = 200;
+    // Color palette (ARGB)
+    private static final int BG_COLOR = 0xFF111318;
+    private static final int PANEL_COLOR = 0xFF1A1D24;
+    private static final int ACCENT_COLOR = 0xFF9875E8;
+    private static final int TEXT_PRIMARY = 0xFFF0F0F0;
+    private static final int TEXT_SECONDARY = 0xFF9297A3;
+    private static final int BORDER_COLOR = 0xFF292D36;
+
+    private static final int CONTENT_WIDTH = 420;
+    private static final int BUTTON_WIDTH = 180;
     private static final int BUTTON_HEIGHT = 20;
-    private static final int BUTTON_SPACING = 24;
+    private static final int ROW_HEIGHT = 28;
+    private static final int SECTION_GAP = 22;
+    private static final int HEADER_HEIGHT = 110;
+    private static final int FOOTER_HEIGHT = 70;
 
     private final Screen parent;
+    private final SexaPerfConfigData config;
+    private final int contentLeft;
+    private final int contentRight;
+    private final int scrollableTop;
+    private final int scrollableBottom;
+
+    private float scrollOffset = 0.0f;
+    private float maxScroll = 0.0f;
+    private int contentHeight = 0;
+
+    private final List<RowEntry> rows = new ArrayList<>();
 
     public SexaPerfConfigScreen(Screen parent) {
         super(Text.literal("SexaPerf Configuration"));
         this.parent = parent;
+        this.config = ConfigManager.get();
+        this.contentLeft = (width - CONTENT_WIDTH) / 2;
+        this.contentRight = (width + CONTENT_WIDTH) / 2;
+        this.scrollableTop = HEADER_HEIGHT + 16;
+        this.scrollableBottom = height - FOOTER_HEIGHT - 16;
     }
 
     @Override
     protected void init() {
+        rows.clear();
+        clearChildren();
+
         int centerX = width / 2;
-        int startY = 60;
+        int y = scrollableTop;
 
-        ButtonWidget b;
+        // Section 1: General
+        y = addSectionHeader(y, "General");
+        y = addToggleRow(y, "Enable SexaPerf",
+                "Master toggle for all optimizations.",
+                new boolean[]{config.enabled}, () -> {});
+        y = addToggleRow(y, "Performance Optimizations",
+                "Enable performance optimizations globally.",
+                new boolean[]{config.optimizationsEnabled}, () -> {});
+        y = addToggleRow(y, "Debug Mode",
+                "Writes debug information to the log file.",
+                new boolean[]{config.debugLogging}, () -> {});
+        y += SECTION_GAP;
 
-        b = ButtonWidget.builder(
-                Text.literal("General"),
-                btn -> client.setScreen(new CategoryScreen(this, "general"))
-        ).dimensions(centerX - BUTTON_WIDTH / 2, startY, BUTTON_WIDTH, BUTTON_HEIGHT).build();
-        addDrawableChild(b);
+        // Section 2: FPS Optimization
+        y = addSectionHeader(y, "FPS Optimization");
+        y = addToggleRow(y, "Entity Optimization",
+                "Reduces per-entity rendering overhead.",
+                new boolean[]{config.entityRenderingOpt}, () -> {});
+        y = addToggleRow(y, "Particle Optimization",
+                "Limits low-priority particles under load.",
+                new boolean[]{config.particleOpt}, () -> {});
+        y = addToggleRow(y, "Block Entity Optimization",
+                "Avoids redundant block-entity render passes.",
+                new boolean[]{config.blockEntityOpt}, () -> {});
+        y = addToggleRow(y, "Frame Pacing Optimization",
+                "Reduces frame-time spikes and stuttering.",
+                new boolean[]{config.framePacingOpt}, () -> {});
+        y = addToggleRow(y, "Background Task Optimization",
+                "Reduces unnecessary background tasks.",
+                new boolean[]{config.backgroundTaskOpt}, () -> {});
+        y += SECTION_GAP;
 
-        b = ButtonWidget.builder(
-                Text.literal("FPS Optimization"),
-                btn -> client.setScreen(new CategoryScreen(this, "fps"))
-        ).dimensions(centerX - BUTTON_WIDTH / 2, startY + BUTTON_SPACING, BUTTON_WIDTH, BUTTON_HEIGHT).build();
-        addDrawableChild(b);
+        // Section 3: Rendering
+        y = addSectionHeader(y, "Rendering");
+        y = addToggleRow(y, "Chunk Rendering Optimization",
+                "Skips redundant chunk mesh rebuilds.",
+                new boolean[]{config.chunkRenderingOpt}, () -> {});
+        y = addToggleRow(y, "Frustum Culling",
+                "Skips rendering of off-screen chunks.",
+                new boolean[]{config.frustumCullingOpt}, () -> {});
+        y = addToggleRow(y, "Occlusion Culling",
+                "Occlusion culling (only when safely supported).",
+                new boolean[]{config.occlusionCullingOpt}, () -> {});
+        y = addToggleRow(y, "Rendering Optimization",
+                "Batches render operations where safe.",
+                new boolean[]{config.renderBatchingOpt}, () -> {});
+        y = addToggleRow(y, "Buffer Management",
+                "Optimizes GPU buffer allocation and reuse.",
+                new boolean[]{config.bufferManagementOpt}, () -> {});
+        y = addToggleRow(y, "Texture Processing",
+                "Optimizes texture atlas and model processing.",
+                new boolean[]{config.textureProcessingOpt}, () -> {});
+        y += SECTION_GAP;
 
-        b = ButtonWidget.builder(
-                Text.literal("Rendering"),
-                btn -> client.setScreen(new CategoryScreen(this, "rendering"))
-        ).dimensions(centerX - BUTTON_WIDTH / 2, startY + BUTTON_SPACING * 2, BUTTON_WIDTH, BUTTON_HEIGHT).build();
-        addDrawableChild(b);
+        // Section 4: Memory
+        y = addSectionHeader(y, "Memory");
+        y = addToggleRow(y, "Memory Allocation Optimization",
+                "Reduces unnecessary object creation.",
+                new boolean[]{config.memoryAllocationOpt}, () -> {});
+        y = addToggleRow(y, "Resource Management",
+                "Optimizes resource loading and unloading.",
+                new boolean[]{config.resourceManagementOpt}, () -> {});
+        y = addToggleRow(y, "Cache Management",
+                "Performs periodic cache cleanup.",
+                new boolean[]{config.cacheManagement}, () -> {});
+        y = addToggleRow(y, "Resource Reload Optimization",
+                "Speeds up resource reloading.",
+                new boolean[]{config.resourceReloadOpt}, () -> {});
+        y += SECTION_GAP;
 
-        b = ButtonWidget.builder(
-                Text.literal("Memory"),
-                btn -> client.setScreen(new CategoryScreen(this, "memory"))
-        ).dimensions(centerX - BUTTON_WIDTH / 2, startY + BUTTON_SPACING * 3, BUTTON_WIDTH, BUTTON_HEIGHT).build();
-        addDrawableChild(b);
+        // Section 5: Shader Compatibility
+        y = addSectionHeader(y, "Shader Compatibility");
+        y = addStatusRow(y, "Iris Detection",
+                config.irisInstalled ? "Detected" : "Not detected",
+                config.irisInstalled ? TEXT_PRIMARY : TEXT_SECONDARY);
+        y = addStatusRow(y, "Installed Iris Version",
+                config.irisVersion, TEXT_SECONDARY);
+        y = addToggleRow(y, "Stable Compatibility",
+                "Stable Iris compatibility mode.",
+                new boolean[]{config.stableIrisCompat}, () -> {});
+        y = addStatusRow(y, "Sodium Detection",
+                config.sodiumInstalled ? "Detected" : "Not detected",
+                config.sodiumInstalled ? TEXT_PRIMARY : TEXT_SECONDARY);
+        y = addStatusRow(y, "Rendering Compatibility",
+                config.compatMode, TEXT_SECONDARY);
+        y += SECTION_GAP;
 
-        b = ButtonWidget.builder(
-                Text.literal("Shader Compatibility"),
-                btn -> client.setScreen(new CategoryScreen(this, "shader"))
-        ).dimensions(centerX - BUTTON_WIDTH / 2, startY + BUTTON_SPACING * 4, BUTTON_WIDTH, BUTTON_HEIGHT).build();
-        addDrawableChild(b);
+        // Section 6: Performance Monitor
+        y = addSectionHeader(y, "Performance Monitor");
+        y = addStatusRow(y, "Current FPS",
+                String.format("%.1f FPS", config.currentFps), TEXT_SECONDARY);
+        y = addStatusRow(y, "Frame Time",
+                String.format("%.2f ms", config.frameTimeMs), TEXT_SECONDARY);
+        y = addStatusRow(y, "Memory Usage",
+                String.format("%.1f MB", config.memoryUsageMb), TEXT_SECONDARY);
+        y = addStatusRow(y, "Active Optimizations",
+                String.valueOf(config.activeModules), TEXT_SECONDARY);
 
-        b = ButtonWidget.builder(
-                Text.literal("Performance Information"),
-                btn -> client.setScreen(new CategoryScreen(this, "performance"))
-        ).dimensions(centerX - BUTTON_WIDTH / 2, startY + BUTTON_SPACING * 5, BUTTON_WIDTH, BUTTON_HEIGHT).build();
-        addDrawableChild(b);
+        contentHeight = y - scrollableTop;
+        int visibleHeight = scrollableBottom - scrollableTop;
+        maxScroll = Math.max(0, contentHeight - visibleHeight);
 
-        // Reset button
-        b = ButtonWidget.builder(
-                Text.literal("Reset to Defaults"),
+        // Footer buttons (fixed at bottom)
+        int footerY = height - FOOTER_HEIGHT + 16;
+        ButtonWidget resetBtn = ButtonWidget.builder(
+                Text.literal("Reset Defaults"),
                 btn -> client.setScreen(new ConfirmScreen(this,
                         Text.literal("Reset all SexaPerf settings to defaults?"),
                         () -> {
                             ConfigManager.resetToDefaults();
                             client.setScreen(SexaPerfConfigScreen.this);
-                        }))
-        ).dimensions(centerX - BUTTON_WIDTH / 2, startY + BUTTON_SPACING * 6, BUTTON_WIDTH, BUTTON_HEIGHT).build();
-        addDrawableChild(b);
+                        })))
+        .dimensions(width / 2 - BUTTON_WIDTH - 10, footerY, BUTTON_WIDTH, BUTTON_HEIGHT)
+        .build();
+        addDrawableChild(resetBtn);
 
-        // Done button
-        b = ButtonWidget.builder(
+        ButtonWidget doneBtn = ButtonWidget.builder(
                 Text.literal("Done"),
                 btn -> {
                     ConfigManager.save();
                     client.setScreen(parent);
+                })
+        .dimensions(width / 2 + 10, footerY, BUTTON_WIDTH, BUTTON_HEIGHT)
+        .build();
+        addDrawableChild(doneBtn);
+    }
+
+    /**
+     * Adds a section header row. Returns the next Y position.
+     */
+    private int addSectionHeader(int y, String title) {
+        rows.add(new RowEntry(RowType.SECTION, title, null, y));
+        return y + 24;
+    }
+
+    /**
+     * Adds a toggle setting row. Returns the next Y position.
+     */
+    private int addToggleRow(int y, String label, String description,
+                             boolean[] valueRef, Runnable onChange) {
+        boolean currentValue = valueRef[0];
+        // Button on the right side showing [ON] or [OFF]
+        String toggleText = currentValue ? "[ON]" : "[OFF]";
+        ButtonWidget btn = ButtonWidget.builder(
+                Text.literal(toggleText),
+                btn2 -> {
+                    valueRef[0] = !valueRef[0];
+                    onChange.run();
+                    ConfigManager.markChanged();
+                    // Rebuild screen to reflect updated states
+                    client.setScreen(new SexaPerfConfigScreen(client.currentScreen));
+                })
+        .dimensions(contentRight - BUTTON_WIDTH, y - 2, BUTTON_WIDTH, BUTTON_HEIGHT)
+        .build();
+        addDrawableChild(btn);
+        rows.add(new RowEntry(RowType.TOGGLE, label, description, y));
+        rows.add(new RowEntry(RowType.BUTTON, null, null, y, btn));
+        return y + ROW_HEIGHT;
+    }
+
+    /**
+     * Adds a read-only status row. Returns the next Y position.
+     */
+    private int addStatusRow(int y, String label, String value, int valueColor) {
+        rows.add(new RowEntry(RowType.STATUS, label, value, y, valueColor));
+        return y + ROW_HEIGHT;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (mouseY > scrollableTop && mouseY < scrollableBottom && maxScroll > 0) {
+            float delta = (float) (verticalAmount * 18.0);
+            scrollOffset += delta;
+            scrollOffset = Math.max(0.0f, Math.min(scrollOffset, maxScroll));
+            updateScrollablePositions();
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    private void updateScrollablePositions() {
+        for (RowEntry row : rows) {
+            if (row.button != null) {
+                int newY = row.baseY - (int) scrollOffset;
+                row.button.setY(newY);
+            }
+        }
+    }
+
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Background
+        context.fill(0, 0, width, height, BG_COLOR);
+
+        // Header panel
+        context.fill(0, 0, width, HEADER_HEIGHT, PANEL_COLOR);
+        context.fill(0, HEADER_HEIGHT, width, HEADER_HEIGHT + 2, BORDER_COLOR);
+
+        // Header text
+        Text titleText = Text.literal("SexaPerf");
+        Text subtitleText = Text.literal("Performance Optimization");
+        Text versionText = Text.literal("v" + SexaPerfClient.VERSION);
+
+        context.drawText(textRenderer, titleText,
+                width / 2 - textRenderer.getWidth(titleText.getString()) / 2, 30, TEXT_PRIMARY, false);
+        context.drawText(textRenderer, subtitleText,
+                width / 2 - textRenderer.getWidth(subtitleText.getString()) / 2, 50, TEXT_SECONDARY, false);
+        context.drawText(textRenderer, versionText,
+                width / 2 - textRenderer.getWidth(versionText.getString()) / 2, 70, TEXT_SECONDARY, false);
+
+        // "Optimize" tab label
+        Text tabText = Text.literal("Optimize");
+        context.drawText(textRenderer, tabText,
+                width / 2 - textRenderer.getWidth(tabText.getString()) / 2, 88, ACCENT_COLOR, false);
+
+        // Scrollable content area panel
+        context.fill(contentLeft, scrollableTop, contentRight, scrollableBottom, PANEL_COLOR);
+
+        // Draw scrollable content (headers, labels, descriptions)
+        int clipTop = scrollableTop;
+        int clipBottom = scrollableBottom;
+        context.enableScissor(contentLeft, clipTop, contentRight, clipBottom);
+
+        for (RowEntry row : rows) {
+            int drawY = row.baseY - (int) scrollOffset;
+            if (drawY + 12 < clipTop || drawY > clipBottom) {
+                continue; // Skip off-screen rows
+            }
+
+            switch (row.type) {
+                case SECTION -> {
+                    Text t = Text.literal(row.label);
+                    context.drawText(textRenderer, t,
+                            contentLeft + 16, drawY + 4, TEXT_PRIMARY, false);
                 }
-        ).dimensions(centerX - BUTTON_WIDTH / 2, startY + BUTTON_SPACING * 7, BUTTON_WIDTH, BUTTON_HEIGHT).build();
-        addDrawableChild(b);
+                case TOGGLE -> {
+                    Text labelText = Text.literal(row.label);
+                    Text descText = Text.literal(row.description);
+                    context.drawText(textRenderer, labelText,
+                            contentLeft + 16, drawY + 2, TEXT_PRIMARY, false);
+                    context.drawText(textRenderer, descText,
+                            contentLeft + 16, drawY + 16, TEXT_SECONDARY, false);
+                }
+                case STATUS -> {
+                    Text labelText = Text.literal(row.label);
+                    Text valueText = Text.literal(row.value);
+                    context.drawText(textRenderer, labelText,
+                            contentLeft + 16, drawY + 2, TEXT_SECONDARY, false);
+                    context.drawText(textRenderer, valueText,
+                            contentRight - 16 - textRenderer.getWidth(valueText.getString()), drawY + 2,
+                            row.valueColor, false);
+                }
+            }
+        }
+
+        context.disableScissor();
+
+        // Footer panel
+        context.fill(0, height - FOOTER_HEIGHT, width, height, PANEL_COLOR);
+        context.fill(0, height - FOOTER_HEIGHT, width, height - FOOTER_HEIGHT + 2, BORDER_COLOR);
+
+        super.render(context, mouseX, mouseY, delta);
+    }
+
+    /**
+     * Describes a single row in the scrollable content.
+     */
+    private enum RowType {
+        SECTION, TOGGLE, STATUS, BUTTON
+    }
+
+    private static final class RowEntry {
+        final RowType type;
+        final String label;
+        final String description;
+        final String value;
+        final int valueColor;
+        final int baseY;
+        ButtonWidget button;
+
+        RowEntry(RowType type, String label, String description, int baseY) {
+            this.type = type;
+            this.label = label;
+            this.description = description;
+            this.value = null;
+            this.valueColor = TEXT_PRIMARY;
+            this.baseY = baseY;
+            this.button = null;
+        }
+
+        RowEntry(RowType type, String label, String description, int baseY, ButtonWidget button) {
+            this.type = type;
+            this.label = label;
+            this.description = description;
+            this.value = null;
+            this.valueColor = TEXT_PRIMARY;
+            this.baseY = baseY;
+            this.button = button;
+        }
+
+        RowEntry(RowType type, String label, String value, int baseY, int valueColor) {
+            this.type = type;
+            this.label = label;
+            this.description = null;
+            this.value = value;
+            this.valueColor = valueColor;
+            this.baseY = baseY;
+            this.button = null;
+        }
     }
 }
