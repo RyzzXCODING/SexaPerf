@@ -42,6 +42,7 @@ public class SexaPerfConfigScreen extends Screen {
     private static final int SECTION_GAP = 18;
     private static final int HEADER_HEIGHT = 80;
     private static final int FOOTER_HEIGHT = 52;
+    private static final int SCROLLBAR_WIDTH = 8;
 
     private final Screen parent;
     private final SexaPerfConfigData config;
@@ -214,6 +215,8 @@ public class SexaPerfConfigScreen extends Screen {
 
     /**
      * Adds a toggle setting row. Returns the next Y position.
+     * The toggle button is created but NOT added as a screen child -
+     * it is rendered manually in render() at the correct scrolled position.
      */
     private int addToggleRow(int y, String label, String description,
                              BooleanSupplier getter, Consumer<Boolean> setter) {
@@ -231,8 +234,10 @@ public class SexaPerfConfigScreen extends Screen {
                 })
         .dimensions(toggleX, toggleY, TOGGLE_WIDTH, TOGGLE_HEIGHT)
         .build();
-        addDrawableChild(btn);
-
+        // NOTE: We do NOT call addDrawableChild(btn) here.
+        // The toggle button is rendered manually in render() at its scrolled position.
+        // Adding it as a child would cause it to render at its original (unscrolled)
+        // position via Screen.render() AND at its scrolled position here.
         rows.add(new RowEntry(RowType.TOGGLE, label, description, y, toggleX, btn));
         return y + ROW_HEIGHT;
     }
@@ -251,19 +256,55 @@ public class SexaPerfConfigScreen extends Screen {
             float delta = (float) (verticalAmount * 18.0);
             scrollOffset += delta;
             scrollOffset = Math.max(0.0f, Math.min(scrollOffset, maxScroll));
-            updateScrollablePositions();
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
-    private void updateScrollablePositions() {
-        for (RowEntry row : rows) {
-            if (row.button != null) {
-                int newY = row.baseY - (int) scrollOffset;
-                row.button.setY(newY);
+    @Override
+    public boolean mouseClicked(net.minecraft.client.gui.Click click, boolean doubleClick) {
+        double mouseX = click.comp_4798();
+        double mouseY = click.comp_4799();
+        // Check scrollbar track click
+        if (maxScroll > 0 && mouseX >= contentRight && mouseX <= contentRight + SCROLLBAR_WIDTH
+                && mouseY >= scrollableTop && mouseY <= scrollableBottom) {
+            // Calculate where the user clicked relative to the track
+            int trackHeight = scrollableBottom - scrollableTop;
+            int thumbHeight = Math.max(20, (int) (trackHeight * ((float) (scrollableBottom - scrollableTop) / contentHeight)));
+            int thumbY = scrollableTop + (int) (scrollOffset / maxScroll * (trackHeight - thumbHeight));
+
+            if (mouseY < thumbY) {
+                // Clicked above thumb - scroll up by one viewport
+                scrollOffset -= (scrollableBottom - scrollableTop) * 0.75f;
+            } else if (mouseY > thumbY + thumbHeight) {
+                // Clicked below thumb - scroll down by one viewport
+                scrollOffset += (scrollableBottom - scrollableTop) * 0.75f;
             }
+            scrollOffset = Math.max(0.0f, Math.min(scrollOffset, maxScroll));
+            return true;
         }
+        return super.mouseClicked(click, doubleClick);
+    }
+
+    @Override
+    public boolean mouseDragged(net.minecraft.client.gui.Click click, double deltaX, double deltaY) {
+        double mouseX = click.comp_4798();
+        double mouseY = click.comp_4799();
+        if (maxScroll > 0 && mouseX >= contentRight && mouseX <= contentRight + SCROLLBAR_WIDTH
+                && mouseY >= scrollableTop && mouseY <= scrollableBottom) {
+            // Dragging the scrollbar thumb
+            int trackHeight = scrollableBottom - scrollableTop;
+            int thumbHeight = Math.max(20, (int) (trackHeight * ((float) (scrollableBottom - scrollableTop) / contentHeight)));
+            int thumbY = scrollableTop + (int) (scrollOffset / maxScroll * (trackHeight - thumbHeight));
+
+            // Calculate new thumb position based on mouse Y
+            float newThumbY = (float) (mouseY - thumbHeight / 2.0);
+            float newThumbYClamped = Math.max(scrollableTop, Math.min(scrollableBottom - thumbHeight, newThumbY));
+            float scrollFraction = (newThumbYClamped - scrollableTop) / (trackHeight - thumbHeight);
+            scrollOffset = scrollFraction * maxScroll;
+            return true;
+        }
+        return super.mouseDragged(click, deltaX, deltaY);
     }
 
     @Override
@@ -338,6 +379,18 @@ public class SexaPerfConfigScreen extends Screen {
         }
 
         context.disableScissor();
+
+        // Draw scrollbar
+        if (maxScroll > 0) {
+            int trackHeight = scrollableBottom - scrollableTop;
+            int thumbHeight = Math.max(20, (int) (trackHeight * ((float) trackHeight / contentHeight)));
+            int thumbY = scrollableTop + (int) (scrollOffset / maxScroll * (trackHeight - thumbHeight));
+
+            // Scrollbar track
+            context.fill(contentRight, scrollableTop, contentRight + SCROLLBAR_WIDTH, scrollableBottom, 0xFF292D36);
+            // Scrollbar thumb
+            context.fill(contentRight, thumbY, contentRight + SCROLLBAR_WIDTH, thumbY + thumbHeight, ACCENT_COLOR);
+        }
 
         // Footer panel
         context.fill(0, height - FOOTER_HEIGHT, width, height, PANEL_COLOR);
