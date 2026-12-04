@@ -1,7 +1,7 @@
 {
     "schemaVersion": 1,
     "id": "sexaperf",
-    "version": "1.3.0",
+    "version": "1.3.2",
     "name": "SexaPerf",
     "description": "A Minecraft performance optimization mod focused on improving FPS, rendering efficiency, memory usage, and overall client-side performance. Includes an in-game configuration screen via Fabric Mod Menu and Cloth Config.",
     "authors": [

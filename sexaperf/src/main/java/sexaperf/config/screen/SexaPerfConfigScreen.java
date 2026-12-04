@@ -75,7 +75,6 @@ public class SexaPerfConfigScreen extends Screen {
         this.scrollableTop = HEADER_HEIGHT + 16;
         this.scrollableBottom = height - FOOTER_HEIGHT - 16;
 
-        int centerX = width / 2;
         int y = scrollableTop;
 
         // Section 1: General
@@ -190,7 +189,7 @@ public class SexaPerfConfigScreen extends Screen {
                             ConfigManager.resetToDefaults();
                             client.setScreen(SexaPerfConfigScreen.this);
                         })))
-        .dimensions(width / 2 - TOGGLE_WIDTH - 26, footerY, TOGGLE_WIDTH + 90, TOGGLE_HEIGHT)
+        .dimensions(width / 2 - 100, footerY, 100, TOGGLE_HEIGHT)
         .build();
         addDrawableChild(resetBtn);
 
@@ -200,7 +199,7 @@ public class SexaPerfConfigScreen extends Screen {
                     ConfigManager.save();
                     client.setScreen(parent);
                 })
-        .dimensions(width / 2 + 26, footerY, TOGGLE_WIDTH + 50, TOGGLE_HEIGHT)
+        .dimensions(width / 2 + 10, footerY, 60, TOGGLE_HEIGHT)
         .build();
         addDrawableChild(doneBtn);
     }
@@ -218,14 +217,11 @@ public class SexaPerfConfigScreen extends Screen {
      */
     private int addToggleRow(int y, String label, String description,
                              BooleanSupplier getter, Consumer<Boolean> setter) {
-        boolean currentValue = getter.getAsBoolean();
-        String toggleText = currentValue ? "[ON]" : "[OFF]";
-
         int toggleX = contentRight - TOGGLE_WIDTH;
-        int toggleY = y + 4; // Align with name line
+        int toggleY = y + 6; // Center vertically in row
 
         ButtonWidget btn = ButtonWidget.builder(
-                Text.literal(toggleText),
+                Text.literal(getter.getAsBoolean() ? "[ON]" : "[OFF]"),
                 btn2 -> {
                     boolean newVal = !getter.getAsBoolean();
                     setter.accept(newVal);
@@ -299,7 +295,7 @@ public class SexaPerfConfigScreen extends Screen {
         // Scrollable content area panel
         context.fill(contentLeft, scrollableTop, contentRight, scrollableBottom, PANEL_COLOR);
 
-        // Draw scrollable content (headers, labels, descriptions)
+        // Draw scrollable content (headers, labels, descriptions, toggle widgets)
         int clipTop = scrollableTop;
         int clipBottom = scrollableBottom;
         context.enableScissor(contentLeft, clipTop, contentRight, clipBottom);
@@ -317,30 +313,6 @@ public class SexaPerfConfigScreen extends Screen {
                             contentLeft + 16, drawY + 4, TEXT_PRIMARY, false);
                 }
                 case TOGGLE -> {
-                    boolean currentValue;
-                    if (row.label.equals("Enable SexaPerf")) currentValue = config.enabled;
-                    else if (row.label.equals("Performance Optimizations")) currentValue = config.optimizationsEnabled;
-                    else if (row.label.equals("Debug Mode")) currentValue = config.debugLogging;
-                    else if (row.label.equals("Entity Optimization")) currentValue = config.entityRenderingOpt;
-                    else if (row.label.equals("Particle Optimization")) currentValue = config.particleOpt;
-                    else if (row.label.equals("Block Entity Optimization")) currentValue = config.blockEntityOpt;
-                    else if (row.label.equals("Frame Pacing Optimization")) currentValue = config.framePacingOpt;
-                    else if (row.label.equals("Background Task Optimization")) currentValue = config.backgroundTaskOpt;
-                    else if (row.label.equals("Chunk Rendering Optimization")) currentValue = config.chunkRenderingOpt;
-                    else if (row.label.equals("Frustum Culling")) currentValue = config.frustumCullingOpt;
-                    else if (row.label.equals("Occlusion Culling")) currentValue = config.occlusionCullingOpt;
-                    else if (row.label.equals("Rendering Optimization")) currentValue = config.renderBatchingOpt;
-                    else if (row.label.equals("Buffer Management")) currentValue = config.bufferManagementOpt;
-                    else if (row.label.equals("Texture Processing")) currentValue = config.textureProcessingOpt;
-                    else if (row.label.equals("Memory Allocation Optimization")) currentValue = config.memoryAllocationOpt;
-                    else if (row.label.equals("Resource Management")) currentValue = config.resourceManagementOpt;
-                    else if (row.label.equals("Cache Management")) currentValue = config.cacheManagement;
-                    else if (row.label.equals("Resource Reload Optimization")) currentValue = config.resourceReloadOpt;
-                    else if (row.label.equals("Stable Compatibility")) currentValue = config.stableIrisCompat;
-                    else currentValue = false;
-
-                    String toggleText = currentValue ? "[ON]" : "[OFF]";
-
                     Text labelText = Text.literal(row.label);
                     Text descText = Text.literal(row.description);
                     context.drawText(textRenderer, labelText,
@@ -348,8 +320,10 @@ public class SexaPerfConfigScreen extends Screen {
                     context.drawText(textRenderer, descText,
                             contentLeft + 16, drawY + 16, TEXT_SECONDARY, false);
 
-                    // Draw toggle button state text manually (button is rendered by addDrawableChild)
-                    // The button itself is rendered by Screen.render via children
+                    // Render the toggle widget at its current (scrolled) position
+                    if (row.button != null) {
+                        row.button.render(context, mouseX, mouseY, delta);
+                    }
                 }
                 case STATUS -> {
                     Text labelText = Text.literal(row.label);
